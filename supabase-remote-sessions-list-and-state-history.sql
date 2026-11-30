@@ -1,0 +1,7 @@
+-- Applied to Supabase on 2026-11-30 as migration "remote_sessions_list_and_state_history".
+-- Additive only:
+--  * mx_t_remote_sessions_list(p_class_key): owner-scoped read of remote attendance sessions
+--    (used by the attendance window to rebuild its session list).
+--  * mx_state_history + trigger on mx_state: one snapshot per 3 hours, kept 14 days,
+--    never blocks saving. mx_t_state_history_list / mx_t_state_history_get expose it to the teacher.
+-- (See the migration history in Supabase for the exact statements.)

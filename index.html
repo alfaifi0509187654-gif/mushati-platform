@@ -5549,6 +5549,59 @@ window.cdInit=cdInit;
   if(baseRemoteUI)window.cdAttRemoteSessionUI=function(sid,rec,dateDisplay){var h=baseRemoteUI(sid,rec,dateDisplay);if(rec&&rec._cloudId){var controls='<div style="display:flex;justify-content:flex-start;margin:0 0 10px"><button onclick="cdRemoteArchiveSession(this.dataset.id)" data-id="'+esc(rec._cloudId)+'" style="border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 16px;font:inherit;font-size:11px;font-weight:900;cursor:pointer">🗄️ أرشفة السجل</button></div>';h=h.replace('<div id="cdRemoteLive">',controls+'<div id="cdRemoteLive">');}return h;};
 })();
 </script>
+<script id="mxRemoteSessionsRestore">
+/* استعادة قائمة حصص الحضور عن بُعد من Supabase (قراءة فقط، دون كتابة في بيانات المعلم).
+   تُدمج الحصص مؤقتًا أثناء العرض فقط ثم تُزال، فلا تتأثر التقارير ولا الحفظ. */
+(function(){
+  'use strict';
+  if(typeof window.cdAttendance!=='function'||typeof window.cdCloudRpc!=='function'&&typeof cdCloudRpc!=='function')return;
+  var rpc=function(fn,body){return (window.cdCloudRpc||cdCloudRpc)(fn,body);};
+  var CACHE={};
+  function keyFor(x){var d=new Date(x.starts_at),day='',hm='';try{day=d.toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});hm=d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});}catch(e){day=String(x.starts_at).slice(0,10);hm=String(x.starts_at).slice(11,16);}return 's_'+day+' '+hm;}
+  function fetchMap(ck){
+    var c=CACHE[ck];if(c&&Date.now()-c.at<60000)return Promise.resolve(c.map);
+    return rpc('mx_t_remote_sessions_list',{p_class_key:ck}).then(function(r){
+      var map={};
+      if(r&&!r.error&&Array.isArray(r.items))r.items.forEach(function(x){
+        if(!x||!x.id)return;var k=keyFor(x);
+        if(map[k])k=k+' '+String(x.id).slice(0,4);
+        map[k]={_mode:'remote',_cloudId:x.id,_restored:true,_createdAt:x.starts_at,_startsAt:x.starts_at,_endsAt:x.ends_at,_graceMin:x.grace_min||5};
+      });
+      CACHE[ck]={at:Date.now(),map:map};return map;
+    }).catch(function(){return c?c.map:{};});
+  }
+  function inject(ck,only){
+    var st=window.CD&&CD.state;if(!st||!CACHE[ck])return function(){};
+    var createdAtt=false,createdBucket=false;
+    if(!st.attendance){st.attendance={};createdAtt=true;}
+    if(!st.attendance[ck]){st.attendance[ck]={};createdBucket=true;}
+    var b=st.attendance[ck],have={},added=[];
+    Object.keys(b).forEach(function(k){var r=b[k];if(r&&r._cloudId)have[r._cloudId]=1;});
+    var map=CACHE[ck].map;
+    Object.keys(map).forEach(function(k){if(only&&k!==only)return;var r=map[k];if(b[k]||have[r._cloudId])return;b[k]=r;added.push(k);});
+    return function(){
+      added.forEach(function(k){delete b[k];});
+      if(createdBucket&&!Object.keys(b).length)delete st.attendance[ck];
+      if(createdAtt&&!Object.keys(st.attendance).length)delete st.attendance;
+    };
+  }
+  var baseAtt=window.cdAttendance;
+  window.cdAttendance=function(){
+    var self=this,args=arguments,ck=window.CD&&CD.classKey;
+    if(!ck||!(window.CD&&CD.state))return baseAtt.apply(self,args);
+    return fetchMap(ck).then(function(){
+      var undo=inject(ck);
+      try{return baseAtt.apply(self,args);}finally{undo();}
+    },function(){return baseAtt.apply(self,args);});
+  };
+  var baseOpen=window.cdAttOpenSession;
+  if(typeof baseOpen==='function')window.cdAttOpenSession=function(sid){
+    var ck=window.CD&&CD.classKey,undo=function(){};
+    try{var b=CD.state&&CD.state.attendance&&CD.state.attendance[ck];if((!b||!b[sid])&&CACHE[ck]&&CACHE[ck].map[sid])undo=inject(ck,sid);}catch(e){}
+    try{return baseOpen.apply(this,arguments);}finally{undo();}
+  };
+})();
+</script>
 <script id="mxCurriculumSourcesVersions">
 (function(){
   if(window.__MXCurriculumSourcesVersions)return;window.__MXCurriculumSourcesVersions=1;
