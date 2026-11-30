@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createBagStore} from '/home/ubuntu/mushati-bag-3d/class-bag/store.mjs';
+import {createWritingQueue} from '/home/ubuntu/mushati-bag-3d/class-bag/writing.mjs';
+const memory=new Map();const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+const store=createBagStore({storage});store.enterClass('qa',[{id:'s1',name:'طالب'}],'معلم');store.setSelected('s1');store.attachCloud('10000000-0000-4000-8000-000000000001');
+let calls=0,status=[];const cloud={stroke:async(session,payload,epoch)=>{calls++;assert.equal(session,'10000000-0000-4000-8000-000000000001');assert.equal(payload.ops.length,2);return {id:session,class_key:'qa',lastSeq:calls,ops:payload.ops.map(x=>({id:x.id,kind:x.kind,payload:x}))};}};
+const q=createWritingQueue({getStore:()=>store,getCloud:()=>cloud,getRole:()=> 'teacher',getActor:()=> 'teacher',onStatus:(x,e)=>status.push([x,e])});
+const a=q.enqueue({kind:'stroke',points:[[.1,.1],[.2,.2]],color:'#000'});const b=q.enqueue({kind:'text',text:'سؤال',x:.5,y:.5});assert.ok(a&&b);await q.drain();assert.equal(calls,1);assert.equal(q.getDiagnostics().pending,0);assert.ok(status.some(x=>x[0].includes('مزامنة')));
+const denied={...store.getSession(),grantStudentId:'s1',grantEpoch:3};store.getData().classes.qa=denied;let failed=false;const q2=createWritingQueue({getStore:()=>store,getCloud:()=>({stroke:async()=>{throw Object.assign(new Error('رفض'),{code:'BAG_EPOCH'});}}),getRole:()=> 'student',getActor:()=> 's1',onStatus:(x,e)=>{failed=e;}});q2.enqueue({kind:'stroke',points:[[0,0]]});await q2.drain();assert.equal(failed,true);assert.equal(store.getData().classes.qa.board.drafts.length,1);assert.equal(store.getData().classes.qa.board.drafts[0].status,'not-synced');
+console.log('PASS: batched ink, server rejection, unsynced local draft, and pending cleanup');
