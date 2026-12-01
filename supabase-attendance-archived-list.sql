@@ -1,0 +1,2 @@
+-- قائمة الحصص المؤرشفة (قراءة فقط) — مطبّق على القاعدة الأصلية: migration attendance_archived_sessions_list
+-- mx_t_attendance_archived_list(p_class_key text) → {items:[{id,class_key,title,starts_at,ends_at,archived_at,reason,records}]}

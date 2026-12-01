@@ -5607,7 +5607,7 @@ window.cdInit=cdInit;
   'use strict';
   if(typeof window.cdAttendance!=='function'||typeof window.cdCloudRpc!=='function'&&typeof cdCloudRpc!=='function')return;
   var rpc=function(fn,body){return (window.cdCloudRpc||cdCloudRpc)(fn,body);};
-  var CACHE={};
+  var CACHE={};window.mxRemoteSessionsCacheClear=function(){CACHE={};};
   function keyFor(x){var d=new Date(x.starts_at),day='',hm='';try{day=d.toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});hm=d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});}catch(e){day=String(x.starts_at).slice(0,10);hm=String(x.starts_at).slice(11,16);}return 's_'+day+' '+hm;}
   function fetchMap(ck){
     var c=CACHE[ck];if(c&&Date.now()-c.at<60000)return Promise.resolve(c.map);
@@ -5664,6 +5664,64 @@ window.cdInit=cdInit;
     var ck=window.CD&&CD.classKey,undo=function(){};
     try{var b=CD.state&&CD.state.attendance&&CD.state.attendance[ck];if((!b||!b[sid])&&CACHE[ck]&&CACHE[ck].map[sid])undo=inject(ck,sid);}catch(e){}
     try{return baseOpen.apply(this,arguments);}finally{undo();}
+  };
+})();
+</script>
+<script id="mxAttendanceArchiveView">
+/* الأرشفة لا تحذف: عرض الأرشيف (حضوري + عن بُعد) مع الاستعادة، وتحويل «حذف حضور > 60 يوم» إلى أرشفة. */
+(function(){
+  'use strict';
+  if(typeof window.cdAttendance!=='function')return;
+  var rpc=function(fn,b){return (window.cdCloudRpc||cdCloudRpc)(fn,b);};
+  function esc(v){return typeof window.cdEsc==='function'?cdEsc(v):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function when(v){try{return v?new Intl.DateTimeFormat('ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(v)):'—';}catch(e){return String(v||'—');}}
+  function bucket(){return(window.CD&&CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey])||{};}
+  function persist(){try{if(typeof cdSaveState==='function')cdSaveState();else if(typeof save==='function')save();}catch(e){}}
+  var BTN='border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;';
+  function localArchived(){var b=bucket(),out=[];Object.keys(b).forEach(function(k){var r=b[k];if(!r||typeof r!=='object'||k.charAt(0)==='_')return;if(r._archived===true&&!r._cloudId){var n=Object.keys(r).filter(function(x){return x.charAt(0)!=='_';}).length;out.push({sid:k,rec:r,n:n});}});return out;}
+  function row(title,sub,btn){return '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px;margin-bottom:6px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc"><div><b style="font-size:12.5px;color:#0f172a">'+title+'</b><div style="font-size:10.5px;color:#64748b;margin-top:3px">'+sub+'</div></div>'+btn+'</div>';}
+  window.cdAttArchiveView=function(){
+    var ck=window.CD&&CD.classKey;if(!ck)return;
+    var render=function(remote,err){
+      var h='<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px;margin-bottom:12px;font-size:11.5px;color:#92400e;line-height:1.8">🗄️ الأرشفة لا تحذف أي سجل: تُخفى الحصة من القائمة اليومية وتبقى بياناتها كاملة، ويمكنك استعادتها هنا في أي وقت.</div>';
+      h+='<b style="font-size:13px">🌐 عن بُعد ('+(remote.length)+')</b><div style="margin:8px 0 14px">';
+      if(err)h+='<div style="color:#b91c1c;font-size:11px">⚠️ تعذّر تحميل الأرشيف السحابي: '+esc(err)+'</div>';
+      else if(!remote.length)h+='<div style="color:#64748b;font-size:11.5px;padding:8px">لا توجد حصص مؤرشفة.</div>';
+      remote.forEach(function(x){h+=row(esc(when(x.starts_at)),'مؤرشفة '+esc(when(x.archived_at))+' · '+(x.records||0)+' سجل طالب'+(x.reason?' · '+esc(x.reason):''),'<button data-rid="'+esc(x.id)+'" class="mxArchRestore" style="'+BTN+'background:#ecfdf5;color:#166534">♻️ استعادة</button>');});
+      h+='</div>';
+      var loc=localArchived();
+      h+='<b style="font-size:13px">🏫 حضوري ('+loc.length+')</b><div style="margin:8px 0">';
+      if(!loc.length)h+='<div style="color:#64748b;font-size:11.5px;padding:8px">لا توجد حصص مؤرشفة.</div>';
+      loc.forEach(function(x){h+=row(esc(x.sid.indexOf('s_')===0?x.sid.slice(2):x.sid),x.n+' سجل طالب'+(x.rec._archivedAt?' · أُرشفت '+esc(when(x.rec._archivedAt)):'')+(x.rec._archiveReason?' · '+esc(x.rec._archiveReason):''),'<button data-sid="'+esc(x.sid)+'" class="mxArchRestoreLocal" style="'+BTN+'background:#ecfdf5;color:#166534">♻️ استعادة</button>');});
+      h+='</div>';
+      cdOpenModal('🗄️ أرشيف الحضور والغياب',h,'<button class="btn btn-ghost" onclick="cdAttendance()">رجوع للحضور</button>');
+      var body=document.getElementById('cdDetailBody');if(!body)return;
+      body.querySelectorAll('.mxArchRestore').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-rid');if(!confirm('استعادة هذه الحصة بكل سجلاتها إلى القائمة النشطة؟'))return;rpc('mx_t_attendance_restore_session',{p_session_id:id}).then(function(r){if(r&&r.error)throw new Error(r.error);var bk=bucket();Object.keys(bk).forEach(function(k){if(bk[k]&&bk[k]._cloudId===id)bk[k]._archived=false;});if(window.mxRemoteSessionsCacheClear)mxRemoteSessionsCacheClear();cdToast('✅ تمت الاستعادة');window.cdAttArchiveView();}).catch(function(e){cdToast('⚠️ '+e.message);});};});
+      body.querySelectorAll('.mxArchRestoreLocal').forEach(function(b){b.onclick=function(){var sid=b.getAttribute('data-sid'),r=bucket()[sid];if(!r)return;if(!confirm('استعادة هذه الحصة إلى القائمة النشطة؟'))return;r._archived=false;delete r._archivedAt;delete r._archiveReason;persist();cdToast('✅ تمت الاستعادة');window.cdAttArchiveView();};});
+    };
+    rpc('mx_t_attendance_archived_list',{p_class_key:ck}).then(function(r){if(!r||r.error)throw new Error((r&&r.error)||'خطأ');render(r.items||[]);}).catch(function(e){render([],e.message);});
+  };
+  /* زر الأرشيف أعلى نافذة الحضور */
+  var baseAtt=window.cdAttendance;
+  window.cdAttendance=function(){
+    var res=baseAtt.apply(this,arguments);
+    var add=function(){try{var body=document.getElementById('cdDetailBody');if(!body||body.querySelector('#mxArchBtn')||!body.querySelector('[onclick*="cdAttSwitchMode"]'))return;var n=localArchived().length;var d=document.createElement('div');d.style.cssText='display:flex;justify-content:flex-end;margin:-6px 0 10px';d.innerHTML='<button id="mxArchBtn" style="'+BTN+'background:#fffbeb;color:#92400e;border:1px solid #f59e0b">🗄️ الأرشيف'+(n?' ('+n+')':'')+'</button>';d.firstChild.onclick=function(){window.cdAttArchiveView();};body.insertBefore(d,body.firstChild);}catch(e){}};
+    if(res&&typeof res.then==='function')return res.then(function(v){add();return v;});add();return res;
+  };
+  /* أرشفة حصة حضورية محلية من داخل الحصة */
+  var baseOpen=window.cdAttOpenSession;
+  if(typeof baseOpen==='function')window.cdAttOpenSession=function(sid){
+    var r=baseOpen.apply(this,arguments);
+    try{var rec=bucket()[sid];if(rec&&!rec._cloudId&&rec._mode!=='remote'&&rec._mode!=='groups'){setTimeout(function(){var body=document.getElementById('cdDetailBody');if(!body||body.querySelector('#mxArchLocalBtn'))return;var d=document.createElement('div');d.style.cssText='margin:0 0 10px';d.innerHTML='<button id="mxArchLocalBtn" style="'+BTN+'background:#fffbeb;color:#92400e;border:1px solid #f59e0b">🗄️ أرشفة السجل (لا يُحذف)</button>';d.firstChild.onclick=function(){if(!confirm('أرشفة هذه الحصة؟ ستُخفى من القائمة وتبقى بياناتها محفوظة، ويمكنك استعادتها من «الأرشيف».'))return;var x=bucket()[sid];if(!x)return;x._archived=true;x._archivedAt=Date.now();x._archiveReason='أرشفة بواسطة المعلم';persist();cdToast('✅ تمت الأرشفة — السجل محفوظ في الأرشيف');window.cdAttendance();};body.insertBefore(d,body.firstChild);},40);}}catch(e){}
+    return r;
+  };
+  /* «حذف حضور > 60 يوم» صار أرشفة: لا يُحذف أي سجل */
+  window.cleanOldAttendance=function(){
+    if(!confirm('أرشفة حصص الحضور الأقدم من 60 يوماً؟\nلن يُحذف أي سجل، وتجدها في «الأرشيف» ويمكن استعادتها.'))return;
+    var cutoff=Date.now()-60*24*60*60*1000,n=0,att=(window.state&&state.attendance)||{};
+    Object.keys(att).forEach(function(ck){var b=att[ck]||{};Object.keys(b).forEach(function(sid){var r=b[sid];if(!r||typeof r!=='object'||sid.charAt(0)==='_'||r._cloudId||r._archived)return;var ids=Object.keys(r).filter(function(k){return k.charAt(0)!=='_';});if(!ids.length)return;var allOld=ids.every(function(k){var x=r[k];return x&&x.ts&&x.ts<cutoff;});if(allOld){r._archived=true;r._archivedAt=Date.now();r._archiveReason='أرشفة تلقائية: أقدم من 60 يوماً';n++;}});});
+    try{save();}catch(e){}try{renderStorageMonitor();}catch(e){}
+    try{toast('✅ أُرشفت '+n+' حصة (لم يُحذف شيء)');}catch(e){}
   };
 })();
 </script>
