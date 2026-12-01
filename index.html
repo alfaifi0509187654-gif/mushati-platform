@@ -5561,13 +5561,13 @@ window.cdInit=cdInit;
   function fetchMap(ck){
     var c=CACHE[ck];if(c&&Date.now()-c.at<60000)return Promise.resolve(c.map);
     return rpc('mx_t_remote_sessions_list',{p_class_key:ck}).then(function(r){
-      var map={};
-      if(r&&!r.error&&Array.isArray(r.items))r.items.forEach(function(x){
-        if(!x||!x.id)return;var k=keyFor(x);
+      var map={},active={},ok=!!(r&&!r.error&&Array.isArray(r.items));
+      if(ok)r.items.forEach(function(x){
+        if(!x||!x.id)return;active[x.id]=1;var k=keyFor(x);
         if(map[k])k=k+' '+String(x.id).slice(0,4);
         map[k]={_mode:'remote',_cloudId:x.id,_restored:true,_createdAt:x.starts_at,_startsAt:x.starts_at,_endsAt:x.ends_at,_graceMin:x.grace_min||5};
       });
-      CACHE[ck]={at:Date.now(),map:map};return map;
+      CACHE[ck]={at:Date.now(),map:map,ok:ok,active:active};return map;
     }).catch(function(){return c?c.map:{};});
   }
   function inject(ck,only){
@@ -5585,14 +5585,28 @@ window.cdInit=cdInit;
       if(createdAtt&&!Object.keys(st.attendance).length)delete st.attendance;
     };
   }
+  /* إخفاء الجلسات المؤرشفة أو المحذوفة من القائمة أثناء العرض فقط: أرشفة السجل تؤرشف الجلسة كاملة في Supabase،
+     لكن القائمة المحلية كانت تُبقي بطاقتها فتبدو الأرشفة وكأنها لمحتوى السجل فقط. */
+  function mask(ck){
+    var st=window.CD&&CD.state,b=st&&st.attendance&&st.attendance[ck];if(!b)return function(){};
+    var c=CACHE[ck],hidden={};
+    Object.keys(b).forEach(function(k){
+      var r=b[k];if(!r||typeof r!=='object'||k.charAt(0)==='_')return;
+      var gone=r._archived===true||(c&&c.ok&&r._mode==='remote'&&r._cloudId&&!c.active[r._cloudId]);
+      if(gone)hidden[k]=r;
+    });
+    Object.keys(hidden).forEach(function(k){delete b[k];});
+    return function(){Object.keys(hidden).forEach(function(k){b[k]=hidden[k];});};
+  }
   var baseAtt=window.cdAttendance;
   window.cdAttendance=function(){
     var self=this,args=arguments,ck=window.CD&&CD.classKey;
     if(!ck||!(window.CD&&CD.state))return baseAtt.apply(self,args);
-    return fetchMap(ck).then(function(){
-      var undo=inject(ck);
-      try{return baseAtt.apply(self,args);}finally{undo();}
-    },function(){return baseAtt.apply(self,args);});
+    var run=function(){
+      var unmask=mask(ck),undo=inject(ck);
+      try{return baseAtt.apply(self,args);}finally{undo();unmask();}
+    };
+    return fetchMap(ck).then(run,run);
   };
   var baseOpen=window.cdAttOpenSession;
   if(typeof baseOpen==='function')window.cdAttOpenSession=function(sid){
