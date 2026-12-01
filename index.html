@@ -3778,9 +3778,10 @@ var css=document.createElement('style');css.textContent='.acc-rule{display:flex;
 })();
 
 </script>
+<script src="state-merge.js"></script>
 <script>
 /* ===== زر «حفظ البيانات» + الحفظ السحابي الدائم (v3.12) ===== */
-(function(){if(window.__MX_MODE)return;var X=window.__mx;var CK='mashati_cloud_saved',DK='mashati_dirty_since';
+(function(){if(window.__MX_MODE)return;var X=window.__mx;var CK='mashati_cloud_saved',DK='mashati_dirty_since',BK='mashati_cloud_base';
 var dirty=false,busy=false,lastSig=null,sigT=null;
 function sig(){try{var o={};for(var k in state){if(k!=='page'&&k!=='lastLogin'&&k!=='labActiveCourse')o[k]=state[k];}var j=JSON.stringify(o),h=0;for(var i=0;i<j.length;i+=7){h=(h*31+j.charCodeAt(i))|0;}return j.length+':'+h;}catch(e){return String(Math.random());}}
 try{var cs=JSON.parse(localStorage.getItem(CK)||'null');lastSig=cs&&cs.sig||null;}catch(e){}
@@ -3795,25 +3796,75 @@ function unb64(t){var s=atob(t),a=new Uint8Array(s.length);for(var i=0;i<s.lengt
 function pack(json){if(window.CompressionStream){var st=new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));return new Response(st).arrayBuffer().then(function(b){return{data:b64(b),enc:'gzip-b64'};});}return Promise.resolve({data:json,enc:'json'});}
 function unpack(d,enc){if(enc==='gzip-b64'){var st=new Blob([unb64(d)]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(st).text();}return Promise.resolve(d);}
 function localFlush(){var json=JSON.stringify(state);localStorage.setItem(STORAGE_KEY,json);var back=localStorage.getItem(STORAGE_KEY);if(!back||back.length!==json.length)throw new Error('تعذّر التحقق من الحفظ المحلي');return json;}
-function saveNow(silent){if(busy)return Promise.resolve();busy=true;paint();var res={local:false,cloud:null,onedrive:null},json;
+function saveNow(silent,opts){if(busy)return Promise.resolve();busy=true;paint();var res={local:false,cloud:null,onedrive:null},json;
  try{json=localFlush();res.local=true;}catch(e){busy=false;paint();toast('⚠️ فشل الحفظ: '+e.message);return Promise.resolve(res);}
  var s=sig(),p=Promise.resolve();
  var recoveryVersion=window.mxClassRecoveryVersion?window.mxClassRecoveryVersion():null;
  res.cloudDeferred=!!(window.mxClassRecoveryBlockCloudSave&&window.mxClassRecoveryBlockCloudSave(silent));
- if(cloudOn())p=p.then(function(){return pack(json);}).then(function(pk){if(window.mxClassRecoveryBlockCloudSave&&window.mxClassRecoveryBlockCloudSave(silent)){res.cloudDeferred=true;return;}return X.rpc('mx_t_state_save',{p_data:pk.data,p_encoding:pk.enc,p_client_saved_at:new Date().toISOString()}).then(function(r){if(!r||r.error)throw new Error((r&&r.error)||'لا استجابة');if(r.bytes!==pk.data.length)throw new Error('حجم النسخة على الخادم لا يطابق');res.cloud=r.saved_at;if(window.mxClassRecoveryCloudSaved)window.mxClassRecoveryCloudSaved(recoveryVersion);});}).catch(function(e){res.cloud=false;res.cloudErr=e.message;});
+ if(cloudOn())p=p.then(function(){return pack(json);}).then(function(pk){if(window.mxClassRecoveryBlockCloudSave&&window.mxClassRecoveryBlockCloudSave(silent)){res.cloudDeferred=true;return;}return X.rpc('mx_t_state_save',{p_data:pk.data,p_encoding:pk.enc,p_client_saved_at:new Date().toISOString(),p_base_saved_at:baseGet(),p_force:!!(opts&&opts.force)}).then(function(r){if(r&&(r.error==='conflict'||r.error==='shrink_guard')){res.guard=r;throw new Error(r.error==='conflict'?'نسخة أحدث في السحابة':'النسخة المحلية أصغر بكثير من السحابية');}if(!r||r.error)throw new Error((r&&r.error)||'لا استجابة');baseSet(r.saved_at);if(r.bytes!==pk.data.length)throw new Error('حجم النسخة على الخادم لا يطابق');res.cloud=r.saved_at;if(window.mxClassRecoveryCloudSaved)window.mxClassRecoveryCloudSaved(recoveryVersion);});}).catch(function(e){res.cloud=false;res.cloudErr=e.message;});
  if(window.odIsReady&&odIsReady()&&window.odPushNow)p=p.then(function(){if(res.cloudDeferred)return;return odPushNow().then(function(){res.onedrive=true;},function(){res.onedrive=false;});});
  if(window.mxGradeScanNow&&!res.cloudDeferred)try{mxGradeScanNow();}catch(e){}
  return p.then(function(){busy=false;var ok=res.local&&(res.cloud!==false);if(res.cloud||(!cloudOn()&&res.local)){lastSig=s;dirty=false;try{localStorage.setItem(CK,JSON.stringify({sig:s,at:Date.now(),cloud:!!res.cloud}));localStorage.removeItem(DK);}catch(e){}}paint();
   if(!silent){if(ok)toast('✅ تم حفظ البيانات بنجاح'+(res.cloud?' (على الجهاز + السحابة'+(res.onedrive?' + OneDrive':'')+')':' (على الجهاز'+(cloudOn()?'':' — اربط الخادم للحفظ السحابي')+')'));else toast('⚠️ حُفظت على الجهاز فقط — تعذّر الحفظ السحابي: '+(res.cloudErr||''));}
-  if(window.sbPaint)try{sbPaint();}catch(e){}return res;});}
+  if(res.guard)guardUi(res.guard);if(window.sbPaint)try{sbPaint();}catch(e){}return res;});}
 window.saveDataNow=saveNow;
 /* حفظ سحابي تلقائي بعد دقيقتين من آخر تعديل */
 setInterval(function(){if(dirty&&!busy&&cloudOn()){var since=+localStorage.getItem(DK)||0;if(since&&Date.now()-since>120000)saveNow(true);}},30000);
 window.addEventListener('beforeunload',function(e){if(dirty&&cloudOn()){e.preventDefault();e.returnValue='توجد تغييرات لم تُحفظ في السحابة بعد. هل تريد المغادرة؟';return e.returnValue;}});
 /* الاستعادة من السحابة (جهاز جديد أو بعد فقد البيانات المحلية) */
-window.cloudRestore=function(){if(!cloudOn())return toast('⚠️ اربط الخادم أولاً');X.rpc('mx_t_state_get',{}).then(function(r){if(!r||!r.data)return toast('لا توجد نسخة سحابية بعد');if(!confirm('استعادة بيانات المعلم من السحابة (آخر حفظ '+new Date(r.saved_at).toLocaleString('ar-SA-u-nu-latn-ca-gregory')+')؟\nستُحفظ نسخة من بيانات هذا الجهاز أولاً.'))return;return unpack(r.data,r.encoding).then(function(json){var st=JSON.parse(json);if(!st||!st.classes)throw new Error('النسخة غير صالحة');try{localStorage.setItem('mashati_before_cloud_restore',localStorage.getItem(STORAGE_KEY)||'');}catch(e){}var _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===STORAGE_KEY)return;return _si.apply(this,arguments);};_si.call(localStorage,STORAGE_KEY,json);_si.call(localStorage,CK,JSON.stringify({sig:null,at:Date.now(),cloud:true}));try{sessionStorage.setItem('mashati_go_home','1');}catch(e){}location.reload();});}).catch(function(e){toast('⚠️ '+e.message);});};
-function offerRestore(){if(!cloudOn()||sessionStorage.getItem('mx_restore_asked'))return;sessionStorage.setItem('mx_restore_asked','1');var local=localStorage.getItem(STORAGE_KEY),cs=null;try{cs=JSON.parse(localStorage.getItem(CK)||'null');}catch(e){}X.rpc('mx_t_state_info',{}).then(function(i){if(!i||!i.saved_at)return;var lastLocal=cs&&cs.at||0;if(!local||(!cs&&new Date(i.saved_at).getTime()>lastLocal)){if(confirm('☁️ توجد نسخة سحابية من بياناتك محفوظة '+new Date(i.saved_at).toLocaleString('ar-SA-u-nu-latn-ca-gregory')+'.\nهذا الجهاز لم يُحفظ منه في السحابة من قبل. استعادة النسخة السحابية؟'))cloudRestore();}}).catch(function(){});}
+window.cloudRestore=function(force){if(!cloudOn())return toast('⚠️ اربط الخادم أولاً');X.rpc('mx_t_state_get',{}).then(function(r){if(!r||!r.data)return toast('لا توجد نسخة سحابية بعد');if(force!==true&&!confirm('استعادة بيانات المعلم من السحابة (آخر حفظ '+new Date(r.saved_at).toLocaleString('ar-SA-u-nu-latn-ca-gregory')+')؟\nستُحفظ نسخة من بيانات هذا الجهاز أولاً.'))return;return unpack(r.data,r.encoding).then(function(json){var st=JSON.parse(json);if(!st||!st.classes)throw new Error('النسخة غير صالحة');try{localStorage.setItem('mashati_before_cloud_restore',localStorage.getItem(STORAGE_KEY)||'');}catch(e){}var _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===STORAGE_KEY)return;return _si.apply(this,arguments);};_si.call(localStorage,STORAGE_KEY,json);_si.call(localStorage,CK,JSON.stringify({sig:null,at:Date.now(),cloud:true}));_si.call(localStorage,BK,r.saved_at);try{sessionStorage.setItem('mashati_go_home','1');}catch(e){}location.reload();});}).catch(function(e){toast('⚠️ '+e.message);});};
+function offerRestore(){return;if(!cloudOn()||sessionStorage.getItem('mx_restore_asked'))return;sessionStorage.setItem('mx_restore_asked','1');var local=localStorage.getItem(STORAGE_KEY),cs=null;try{cs=JSON.parse(localStorage.getItem(CK)||'null');}catch(e){}X.rpc('mx_t_state_info',{}).then(function(i){if(!i||!i.saved_at)return;var lastLocal=cs&&cs.at||0;if(!local||(!cs&&new Date(i.saved_at).getTime()>lastLocal)){if(confirm('☁️ توجد نسخة سحابية من بياناتك محفوظة '+new Date(i.saved_at).toLocaleString('ar-SA-u-nu-latn-ca-gregory')+'.\nهذا الجهاز لم يُحفظ منه في السحابة من قبل. استعادة النسخة السحابية؟'))cloudRestore();}}).catch(function(){});}
 setInterval(function(){if(cloudOn())offerRestore();},5000);
+
+/* ===== حماية التزامن بين الأجهزة والمتصفحات والروابط (v3.14) ===== */
+var EPOCH='1970-01-01T00:00:00Z',guardOpen=false,lastAct=Date.now(),lastCheck=0,chk=false;
+function baseGet(){try{return localStorage.getItem(BK)||EPOCH;}catch(e){return EPOCH;}}
+function baseSet(v){try{if(v)localStorage.setItem(BK,v);}catch(e){}}
+function fmt(t){try{return new Date(t).toLocaleString('ar-SA-u-nu-latn-ca-gregory');}catch(e){return String(t);}}
+['keydown','pointerdown','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){lastAct=Date.now();},true);});
+function overlay(html){var o=document.createElement('div');o.id='mxSyncOv';o.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';o.innerHTML='<div dir="rtl" style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto">'+html+'</div>';document.body.appendChild(o);return o;}
+function closeOv(o){guardOpen=false;if(o&&o.parentNode)o.parentNode.removeChild(o);}
+var BS='display:block;width:100%;margin:6px 0;padding:11px 12px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;text-align:right';
+function syncModal(title,desc,withReplace){if(guardOpen)return;guardOpen=true;
+ var o=overlay('<h3 style="margin:0 0 8px;font-size:16px">'+title+'</h3><p style="margin:0 0 10px;font-size:13px;line-height:1.7;color:#334155">'+desc+'</p>'+
+ '<button id="mxSyM" style="'+BS+';background:#0d9488;color:#fff;border-color:#0d9488">🔀 دمج بيانات هذا الجهاز مع السحابة (موصى به — لا يحذف شيئاً)</button>'+
+ '<button id="mxSyP" style="'+BS+'">⬇️ استخدام نسخة السحابة (تُحفظ نسخة من هذا الجهاز أولاً)</button>'+
+ (withReplace?'<button id="mxSyR" style="'+BS+';color:#b91c1c">⬆️ استبدال السحابة ببيانات هذا الجهاز</button>':'')+
+ '<button id="mxSyC" style="'+BS+'">إلغاء — لاحقاً</button>');
+ o.querySelector('#mxSyM').onclick=function(){closeOv(o);mxSyncMerge();};
+ o.querySelector('#mxSyP').onclick=function(){closeOv(o);cloudRestore();};
+ var r=o.querySelector('#mxSyR');if(r)r.onclick=function(){if(!confirm('سيُستبدل ما في السحابة ببيانات هذا الجهاز، وتُحفظ نسخة من السحابة في سجل النسخ أولاً. متابعة؟'))return;closeOv(o);saveNow(false,{force:true});};
+ o.querySelector('#mxSyC').onclick=function(){closeOv(o);};}
+function guardUi(g){if(g.error==='conflict')syncModal('⚠️ توجد نسخة أحدث في السحابة','حُفظت السحابة آخر مرة '+fmt(g.server_saved_at)+' من جهاز أو متصفح آخر، ولا تتضمنها بيانات هذا الجهاز. لم يُحفظ شيء في السحابة حمايةً لبياناتك.',true);
+ else syncModal('⚠️ حماية من فقدان البيانات','النسخة التي تحاول حفظها أصغر بكثير من النسخة السحابية ('+Math.round(g.new_bytes/1024)+' ك.ب مقابل '+Math.round(g.old_bytes/1024)+' ك.ب). قد تكون بيانات هذا الجهاز ناقصة. لم يُحفظ شيء.',true);}
+window.mxSyncMerge=function(){if(!cloudOn())return toast('⚠️ اربط الخادم أولاً');if(!window.mxMergeStates)return toast('⚠️ وحدة الدمج غير محمّلة');toast('⏳ جارٍ دمج البيانات…');
+ return X.rpc('mx_t_state_get',{}).then(function(r){if(!r||!r.data)throw new Error('لا توجد نسخة سحابية');return unpack(r.data,r.encoding).then(function(cj){var cloud=JSON.parse(cj),local=JSON.parse(JSON.stringify(state));if(!cloud||!cloud.classes)throw new Error('النسخة السحابية غير صالحة');
+  var merged=window.mxMergeStates(local,cloud),mj=JSON.stringify(merged);
+  try{localStorage.setItem('mashati_before_merge',JSON.stringify(state));}catch(e){throw new Error('تعذّر حفظ نسخة أمان محلية (المساحة ممتلئة). صدّر نسخة احتياطية أولاً.');}
+  return pack(mj).then(function(pk){return X.rpc('mx_t_state_save',{p_data:pk.data,p_encoding:pk.enc,p_client_saved_at:new Date().toISOString(),p_base_saved_at:r.saved_at,p_force:false}).then(function(sr){if(!sr||sr.error)throw new Error('تعذّر الحفظ في السحابة ('+((sr&&sr.error)||'')+') — لم يتغيّر شيء على هذا الجهاز');
+   var _si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===STORAGE_KEY)return;return _si.apply(this,arguments);};
+   _si.call(localStorage,STORAGE_KEY,mj);_si.call(localStorage,CK,JSON.stringify({sig:null,at:Date.now(),cloud:true}));_si.call(localStorage,BK,sr.saved_at);try{sessionStorage.setItem('mashati_go_home','1');}catch(e){}
+   toast('✅ تم الدمج والحفظ — جارٍ إعادة التحميل');setTimeout(function(){location.reload();},900);});});});}).catch(function(e){toast('⚠️ '+e.message);});};
+function hasLocalData(){try{var l=localStorage.getItem(STORAGE_KEY);return !!l&&l.length>5000;}catch(e){return false;}}
+function syncCheck(force){if(!cloudOn()||busy||chk||guardOpen)return;if(!force&&Date.now()-lastCheck<60000)return;lastCheck=Date.now();chk=true;
+ X.rpc('mx_t_state_info',{}).then(function(i){chk=false;if(!i||!i.saved_at)return;var base=null;try{base=localStorage.getItem(BK);}catch(e){}
+  var cloudT=new Date(i.saved_at).getTime();
+  if(!base){var cs=null;try{cs=JSON.parse(localStorage.getItem(CK)||'null');}catch(e){}
+   if(cs&&cs.cloud&&i.client_saved_at&&Math.abs(new Date(i.client_saved_at).getTime()-cs.at)<10000){baseSet(i.saved_at);return;}
+   if(!hasLocalData()){cloudRestore(true);return;}
+   if(sessionStorage.getItem('mx_sync_asked')===i.saved_at)return;sessionStorage.setItem('mx_sync_asked',i.saved_at);
+   syncModal('☁️ هذا الجهاز لم يتزامن مع السحابة من قبل','توجد نسخة سحابية محفوظة '+fmt(i.saved_at)+' وبيانات محلية على هذا الجهاز. للحفاظ على كل شيء ادمج البيانات.',false);return;}
+  if(cloudT<=new Date(base).getTime()+2000)return;
+  var typing=document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if(!dirty&&Date.now()-lastAct>20000&&!typing){toast('☁️ تحديث البيانات من السحابة…');setTimeout(function(){cloudRestore(true);},1200);return;}
+  if(sessionStorage.getItem('mx_sync_asked')===i.saved_at)return;sessionStorage.setItem('mx_sync_asked',i.saved_at);
+  syncModal('☁️ توجد تحديثات أحدث في السحابة','حُفظت السحابة '+fmt(i.saved_at)+' من جهاز أو متصفح آخر، ولديك تغييرات غير محفوظة هنا. ادمج لتجمع الاثنين دون فقد شيء.',false);
+ }).catch(function(){chk=false;});}
+window.mxSyncCheck=syncCheck;
+setTimeout(function(){syncCheck(true);},8000);setInterval(syncCheck,300000);
+window.addEventListener('focus',function(){syncCheck();});document.addEventListener('visibilitychange',function(){if(!document.hidden)syncCheck();});
+/* تنبيه الرابط القديم (Manus) */
+(function(){if(!/manus\.space$/i.test(location.hostname))return;setTimeout(function(){if(document.getElementById('mxOldUrl'))return;var b=document.createElement('div');b.id='mxOldUrl';b.dir='rtl';b.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#92400e;color:#fff;padding:10px 14px;font-size:13px;font-weight:700;text-align:center';b.innerHTML='⚠️ هذا رابط قديم للمنصة. استخدم الرابط الرسمي: <a style="color:#fde68a" href="https://alfaifi0509187654-gif.github.io/mushati-platform/index.html">alfaifi0509187654-gif.github.io/mushati-platform</a> — وصدّر نسخة احتياطية من هنا أولاً. <button onclick="this.parentNode.remove()" style="margin-inline-start:8px;background:#fff;border:0;border-radius:8px;padding:2px 8px;font-weight:800;cursor:pointer">إخفاء</button>';document.body.appendChild(b);},2500);})();
 /* ملف إعداد الموقع لدخول الطلاب من الرابط الأساسي */
 window.downloadSiteConfig=function(){if(!cloudOn())return toast('⚠️ اربط الخادم أولاً');var c=X.cfg(),s=X.sess()||{};var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({u:X.base(),k:c.key,o:s.uid},null,1)],{type:'application/json'}));a.download='mashati-config.json';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},600);toast('⬇️ ارفع mashati-config.json بجانب ملف المنصة على موقعك');};
 var _so=window.mxOpenServer;if(_so)window.mxOpenServer=mxOpenServer=function(){var r=_so.apply(this,arguments);try{if(cloudOn()){var f=document.querySelector('.modal-foot');if(f&&!document.getElementById('cfgDlBtn')){var b=document.createElement('button');b.id='cfgDlBtn';b.className='btn btn-ghost';b.textContent='⬇️ ملف إعداد الموقع (للطلاب)';b.onclick=downloadSiteConfig;f.insertBefore(b,f.firstChild);}}}catch(e){}return r;};

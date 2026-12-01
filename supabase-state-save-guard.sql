@@ -1,0 +1,4 @@
+-- حماية الحفظ السحابي: كشف التعارض + حماية من الانكماش (مطبّق على القاعدة الأصلية 2026-12-01)
+-- انظر migration: state_save_conflict_and_shrink_guard
+-- mx_t_state_save(p_data, p_encoding, p_client_saved_at, p_base_saved_at default null, p_force default false)
+-- يرجع {error:'conflict'} إذا كانت السحابة أحدث من نسخة الجهاز، و{error:'shrink_guard'} إذا صغر الحجم >40% (ما لم p_force)
