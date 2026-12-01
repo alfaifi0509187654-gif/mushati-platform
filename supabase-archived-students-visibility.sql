@@ -1,0 +1,8 @@
+-- قاعدة «الطالب الظاهر» (مطبّقة على القاعدة الأصلية 2026-12-01 عبر migrations:
+--   archived_students_visibility_rule, inbox_hide_archived_student_conversations, inbox_class_hide_archived_student_conversations)
+-- mx_student_visible(owner, student_id) = نشط وغير مؤرشف
+-- طُبّقت على: mx_t_grade_items, mx_t_class_attempt_grades, mx_notify, mx_t_send, mx_s_prefs,
+--             mx_platform_health, mx_t_inbox, mx_t_inbox_all
+-- + trigger mx_students_expire_sessions: إنهاء جلسات الطالب فور أرشفته
+-- نسخة الدوال قبل التعديل: backup_20261201.function_defs (لا تُحذف)
+-- ملاحظة: mx_t_export (النسخة الاحتياطية) تبقي المؤرشفين عمدًا.

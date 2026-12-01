@@ -35,3 +35,20 @@ test('keys only on one side survive', () => {
   const m = merge({ a: 1 }, { b: { c: [1] } });
   assert.deepStrictEqual(m, { a: 1, b: { c: [1] } });
 });
+
+test('الأرشفة لها الأولوية: طالب مؤرشف في نسخة يبقى مؤرشفًا بعد الدمج', () => {
+  const local = { classes: { c1: [{ id: 's1', name: 'أ', status: 'active', archiveStatus: 'active', updatedAt: 200 }] } };
+  const cloud = { classes: { c1: [{ id: 's1', name: 'أ', status: 'archived', archiveStatus: 'archived', statusReason: 'مكرر', updatedAt: 100 }] } };
+  for (const [l, c] of [[local, cloud], [cloud, local]]) {
+    const m = merge(l, c).classes.c1;
+    assert.strictEqual(m.length, 1);
+    assert.strictEqual(m[0].archiveStatus, 'archived');
+    assert.strictEqual(m[0].status, 'archived');
+  }
+});
+test('حصة حضور مؤرشفة تبقى مؤرشفة بعد الدمج', () => {
+  const a = { attendance: { c1: { s_1: { _archived: true, _archivedAt: 5, x: { status: 'present', ts: 1 } } } } };
+  const b = { attendance: { c1: { s_1: { x: { status: 'present', ts: 1 } } } } };
+  assert.strictEqual(merge(b, a).attendance.c1.s_1._archived, true);
+  assert.strictEqual(merge(a, b).attendance.c1.s_1._archived, true);
+});

@@ -34,6 +34,15 @@
     }
     return undefined;
   }
+  // الأرشفة لها الأولوية دائمًا: إذا كان الطالب/السجل مؤرشفًا في أي من النسختين يبقى مؤرشفًا بعد الدمج، فلا يعيده دمجٌ إلى القوائم.
+  var ARCH_KEYS = ['status', 'archiveStatus', 'archive_status', 'statusReason', 'archivedAt', 'archiveReason', '_archived', '_archivedAt', '_archiveReason'];
+  function isArch(o) { return isObj(o) && (o.archiveStatus === 'archived' || o.archive_status === 'archived' || o.status === 'archived' || o._archived === true); }
+  function archivedWins(res, a, b) {
+    var src = isArch(a) ? a : (isArch(b) ? b : null);
+    if (!src || !isObj(res)) return res;
+    ARCH_KEYS.forEach(function (k) { if (k in src) res[k] = clone(src[k]); });
+    return res;
+  }
   function mergeArrays(a, b, key) {
     var withIds = a.concat(b).every(function (x) { return idOf(x) !== undefined; });
     var out = [];
@@ -55,13 +64,13 @@
     if (isObj(a) && isObj(b)) {
       if (isLeaf(a) && isLeaf(b)) {
         var ta = tsOf(a), tb = tsOf(b);
-        if (!isNaN(ta) && !isNaN(tb) && tb > ta) return clone(b);
-        if (!isNaN(ta) && !isNaN(tb)) return clone(a);
+        if (!isNaN(ta) && !isNaN(tb) && tb > ta) return archivedWins(clone(b), a, b);
+        if (!isNaN(ta) && !isNaN(tb)) return archivedWins(clone(a), a, b);
       }
       var out = {};
       Object.keys(a).forEach(function (k) { out[k] = merge(a[k], b[k], k); });
       Object.keys(b).forEach(function (k) { if (!(k in out)) out[k] = clone(b[k]); });
-      return out;
+      return archivedWins(out, a, b);
     }
     return clone(a); // قيمة مفردة أو اختلاف نوع: نفضّل بيانات الجهاز الحالي
   }
