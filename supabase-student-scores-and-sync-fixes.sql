@@ -1,0 +1,9 @@
+-- Applied as migrations on 2026-12-02 (project bsdgapeavijvthzblxme). Backups: schema backup_20261201.
+-- 1) fix_sync_students_reactivating_archived: mx_t_sync_students used "cur is not null" (false for rows with any NULL column),
+--    so archived students were silently reactivated by every roster sync. Now uses FOUND; archived rows are never reactivated;
+--    'inactive' rows may return; an empty roster never deactivates the class.
+-- 2) student_scores_single_source_and_home_summary: mx_scores60(owner) = single source for the 60-point year-work score
+--    (participation 10, homework 10, research 10, worksheets 10, activity 5, exam average 15). mx_s_ranking and mx_s_home use it.
+--    mx_s_home also returns summary{score60,max60,percent}, attendance_pct (remote sessions) and filters raw exam:* rows from 'grades'.
+-- 3) One-time backfill of 29 participation grades entered by the teacher on 12-01/12-02 that never reached mx_grade_items
+--    (grade-event outbox was stuck). Previous values kept in backup_20261201.grade_items_before_backfill.
