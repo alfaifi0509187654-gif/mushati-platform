@@ -2720,7 +2720,7 @@ setInterval(function(){try{render(false);}catch(e){console.error(e);}},1000);
 /* ===== مكتبة الكتب والمراجع — المرحلة الأولى ===== */
 (function(){
   var REF_KEY='mashati_references_v1',DB_NAME='mashati_references_files',activeFilter='all',searchText='';
-  var REF_NOTIFY_WEBHOOK='https://api.manus.im/api/webhook/triggers/7600dd9a-6f69-41ff-baeb-aaf1a6074eb2';
+  var REF_NOTIFY_WEBHOOK='';/* أُزيل الرابط الخارجي المكشوف؛ الإشعار متوقف حتى يُنقل إلى دالة خادم */
   var TYPES={pdf:'PDF',doc:'Word',docx:'Word',docm:'Word',odt:'مستند',rtf:'مستند',ppt:'PowerPoint',pptx:'PowerPoint',pptm:'PowerPoint',odp:'عرض',xls:'Excel',xlsx:'Excel',xlsm:'Excel',ods:'جدول',csv:'CSV',tsv:'TSV',txt:'نص',md:'Markdown',json:'JSON',xml:'XML',html:'HTML',png:'صورة',jpg:'صورة',jpeg:'صورة',webp:'صورة',gif:'صورة',bmp:'صورة',tif:'صورة',tiff:'صورة',svg:'صورة'};
   function local(){try{return JSON.parse(localStorage.getItem(REF_KEY)||'[]')||[];}catch(e){return[];}}
   function saveLocal(a){try{localStorage.setItem(REF_KEY,JSON.stringify(a));}catch(e){}}
