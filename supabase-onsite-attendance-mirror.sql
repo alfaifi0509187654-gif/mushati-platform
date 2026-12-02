@@ -1,0 +1,3 @@
+-- Cloud mirror for onsite attendance (applied as migration onsite_attendance_cloud_mirror).
+-- Table mx_onsite_attendance (RLS on, no policies: RPC only), RPCs mx_t_onsite_attendance_upsert(jsonb) / mx_t_onsite_attendance_list(text).
+-- Upsert never deletes; an older mark never overwrites a newer one. Client: script#mxOnsiteCloudMirror in index.html.

@@ -5667,6 +5667,47 @@ window.cdInit=cdInit;
   };
 })();
 </script>
+<script id="mxOnsiteCloudMirror">
+/* نسخة سحابية لسجل الحضور الحضوري: بعد كل حفظ ناجح تُرسل التسجيلات الجديدة فقط إلى mx_onsite_attendance (لا حذف أبدًا). */
+(function(){
+  if(window.__mxOnsiteMirror)return;window.__mxOnsiteMirror=true;
+  var SK='mashati_onsite_pushed';
+  function sent(){try{return JSON.parse(localStorage.getItem(SK)||'{}')||{};}catch(e){return {};}}
+  function saveSent(o){try{localStorage.setItem(SK,JSON.stringify(o));}catch(e){}}
+  function collect(){
+    var out=[],att=(window.CD&&CD.state&&CD.state.attendance)||null;if(!att)return out;
+    var done=sent();
+    Object.keys(att).forEach(function(ck){var ses=att[ck]||{};Object.keys(ses).forEach(function(sk){
+      var rec=ses[sk];if(!rec||typeof rec!=='object'||rec._archived)return;
+      var mode=rec._mode||'onsite';if(mode==='remote')return;
+      Object.keys(rec).forEach(function(stid){
+        if(stid.charAt(0)==='_')return;var v=rec[stid];if(!v||typeof v!=='object'||!v.status)return;
+        var at=v.at||new Date(0).toISOString(),key=ck+'|'+sk+'|'+stid;
+        if(done[key]===at+'|'+v.status)return;
+        out.push({class_key:ck,session_key:sk,student_id:stid,mode:mode,status:String(v.status),marked_at:at,_k:key,_v:at+'|'+v.status});
+      });
+    });});
+    return out;
+  }
+  function push(){
+    if(typeof cdCloudRpc!=='function')return Promise.resolve();
+    var rows=collect();if(!rows.length)return Promise.resolve();
+    var chunk=rows.slice(0,2000);
+    return cdCloudRpc('mx_t_onsite_attendance_upsert',{p_rows:chunk.map(function(r){return{class_key:r.class_key,session_key:r.session_key,student_id:r.student_id,mode:r.mode,status:r.status,marked_at:r.marked_at};})}).then(function(r){
+      if(r&&r.ok){var d=sent();chunk.forEach(function(x){d[x._k]=x._v;});saveSent(d);if(rows.length>chunk.length)return push();}
+    }).catch(function(){});
+  }
+  window.mxOnsiteMirrorPush=push;
+  function wrap(){
+    if(typeof window.cdSaveState!=='function'||window.cdSaveState.__mxMirror)return false;
+    var orig=window.cdSaveState;
+    window.cdSaveState=function(){var p=orig.apply(this,arguments);try{Promise.resolve(p).then(function(ok){if(ok)setTimeout(push,300);});}catch(e){}return p;};
+    window.cdSaveState.__mxMirror=true;return true;
+  }
+  if(!wrap()){var n=0,t=setInterval(function(){if(wrap()||++n>40)clearInterval(t);},500);}
+  setTimeout(push,4000);
+})();
+</script>
 <script id="mxAttendanceArchiveView">
 /* الأرشفة لا تحذف: عرض الأرشيف (حضوري + عن بُعد) مع الاستعادة، وتحويل «حذف حضور > 60 يوم» إلى أرشفة. */
 (function(){
