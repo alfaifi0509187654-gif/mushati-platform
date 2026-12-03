@@ -1,0 +1,4 @@
+-- Applied as migrations student_home_real_numbers + student_home_use_single_score_source.
+-- mx_s_home now returns: summary{score60,max60:60}, attendance_pct (from mx_attendance_records, archived excluded),
+-- ranking computed from mx_scores60 (same single source as mx_s_ranking), visible students only.
+-- Old definitions saved in backup_20261201.function_defs_before_student_home.
