@@ -1,0 +1,6 @@
+-- 2026-12-04: إصلاح mx_t_grade_events (مطبّق على مشروع bsdgapeavijvthzblxme)
+-- السبب: في Postgres للعامل ->> نفس أولوية || ، فكان 'grade:'||e->>'student_id' يُفسَّر ('grade:'||e)->>'student_id'
+-- فيفشل بالخطأ "invalid input syntax for type json" لأي درجة بلا key/event_key، ويُسقط الدفعة كلها.
+-- الإصلاح: الأقواس + عزل كل حدث داخل begin/exception + تجاهل حدث بلا item_key (يُحسب failed في الرد).
+-- نسخة الدالة قبل الإصلاح: backup_20261201.function_defs_before_grade_events_fix
+-- النص الكامل للدالة في migrations: fix_grade_events_key_precedence_and_isolate_bad_events ثم grade_events_audit_status_success_only
