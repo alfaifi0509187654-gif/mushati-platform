@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# شغّل هذا قبل أي رفع: bash tests/run.sh
+set -e
+cd "$(dirname "$0")"
+node grade-outbox.test.js
+node smoke.test.js
+echo "كل الاختبارات نجحت"

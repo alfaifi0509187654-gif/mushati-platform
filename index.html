@@ -3708,7 +3708,7 @@ function chip(){try{var n=load(OBK,[]).length,b=load(BAD,[]).length,el=document.
 window.mxGradeSyncState=function(){return {pending:load(OBK,[]).length,quarantined:load(BAD,[]).length,lastOk:lastOk,lastError:lastErr};};
 var _sv=save;save=function(){var r=_sv.apply(this,arguments);clearTimeout(dT);dT=setTimeout(scan,700);return r;};
 window.addEventListener('online',flush);setInterval(flush,60000);setTimeout(function(){scan();flush();},5000);
-window.mxGradeScanNow=function(){clearTimeout(dT);scan();};
+window.mxGradeScanNow=function(){clearTimeout(dT);scan();};window.mxGradeFlushNow=function(){flush(true);};
 /* خيار المعلم: إرسال إشعارات الدرجات (الدرجات تُعرض للطالب في كل الأحوال) */
 function inject(){var pane=document.querySelector('.sett-pane[data-pane="students"]');if(!pane||document.getElementById('gnSec')||!pane.querySelector('.lab-settings-section'))return;var d=document.createElement('div');d.id='gnSec';d.className='lab-settings-section';var en=on(),L=window.stSet&&stSet().perms.currentRole!=='teacher';d.innerHTML='<div class="lab-settings-section-head"><div class="ico" style="background:linear-gradient(135deg,#f59e0b,#d97706)">🔔</div><div><h3>إشعارات الطلاب</h3><p>تنبيه الطالب عند إضافة درجة أو خصمها أو تعديلها، وعند وصول رسالة</p></div></div><label class="sts-chk'+(L?' dis':'')+'"><input type="checkbox" '+(en?'checked ':'')+(L?'disabled ':'')+'onchange="gnToggle(this.checked)"> <span>إرسال إشعارات الدرجات للطلاب تلقائياً</span></label><div class="sts-hint">تُجمَّع التعديلات السريعة على نفس الدرجة في إشعار واحد. إعدادات إشعارات الرسائل في «الإعدادات ← رسائل». يتحكم كل طالب في تنبيهاته من صفحته.</div>';var secs=pane.querySelectorAll('.lab-settings-section'),anchor=secs[1]||secs[0];if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(d,anchor.nextSibling);else pane.appendChild(d);}
 (function(){var pane=document.querySelector('.sett-pane[data-pane="students"]');if(pane&&window.MutationObserver)new MutationObserver(function(){inject();}).observe(pane,{childList:true});inject();})();
@@ -5889,6 +5889,7 @@ window.cdInit=cdInit;
 <script src="mx-automation-center.js?v=20261110-1"></script>
 <script src="mx-accessibility.js?v=20261110-1"></script>
 <script src="mx-ops-room.js?v=20261203-1"></script>
+<script src="mx-sync-health.js?v=20261205-1"></script>
 <script src="mx-madrasati-sync.js?v=20261110-1"></script>
 <script src="mx-madrasati-review.js?v=20261110-1"></script>
 <!-- حقيبة الفصل 3D معطّلة مؤقتًا لإبقاء بطاقتي «أدوات الحصة» و«السبورة» المستقلتين. لإعادة تفعيلها أعد هذا السطر: <script type="module" src="class-bag/app.mjs?v=20261109-1"></script> -->

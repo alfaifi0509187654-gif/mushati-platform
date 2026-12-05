@@ -1,0 +1,9 @@
+-- 2026-12-05: ما أُضيف إلى مشروع bsdgapeavijvthzblxme (الأصل محفوظ في migrations على Supabase)
+-- 1) mx_student_state_log + trigger mx_students_state_audit : كل تغيير في active / archive_status مع مصدر الاستعلام
+-- 2) mx_session_end_log + triggers على mx_sessions : كل جلسة طالب أُنهيت قبل موعدها مع السبب (student_still_active = تستحق المراجعة)
+-- 3) mx_t_student_state_log(p_limit) / mx_t_session_end_log(p_limit) : قراءة للمعلم فقط
+-- 4) mx_t_sync_health() : أرقام لوحة صحة المزامنة (الدرجات، الحالة، الحضور الحضوري، الطلاب، النسخ، المراقبة)
+-- 5) mx_t_grade_events : إشعار ملخص واحد لكل طالب إذا تغيّرت له عدة درجات في الدفعة نفسها (مفتاح gs:<student>:<md5>)
+-- 6) backup_daily.snapshots + backup_daily.run(30) + pg_cron 'mx-daily-backup' الساعة 21:00 UTC (00:00 الرياض)
+--    اللقطات تحوي 13 جدولاً أساسياً، وتُحذف لقطات هذا المخطط فقط بعد 30 يوماً. لا تمس النسخ اليدوية في backup_2026*.
+-- الاستعادة: select data from backup_daily.snapshots where day = '<YYYY-MM-DD>' and tbl = '<table>';
