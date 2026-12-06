@@ -7,4 +7,5 @@ node smoke.test.js
 node homework.test.js
 node homework-online.test.js
 node homework-student.test.js
+node homework-insights.test.js
 echo "كل الاختبارات نجحت"

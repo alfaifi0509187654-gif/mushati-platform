@@ -34,7 +34,17 @@ const closed = { id: 'h2', title: 'واجب منتهٍ', lesson: '2-2', max_grad
   await p.locator('button', { hasText: 'تسليم الواجب' }).first().click(); await p.waitForTimeout(500);
   assert.strictEqual(await p.evaluate(() => window.__submits.length), 0, 'يجب ألا يُرسل تسليم فارغ');
   // اختيار وتسليم
-  await p.evaluate(() => { var r = document.querySelectorAll('#cxHwOnline input[type=radio][name^="hw_h1_"]'); r[1].checked = true; r[4].checked = true; });
+  // تحسينات الطالب: لا إشعار «وضع العرض فقط»، المتبقي للموعد، شريط التقدم، خلط ثابت للخيارات
+  assert(!txt.includes('وضع العرض فقط'), 'إشعار العرض فقط يجب ألا يظهر في الواجبات');
+  assert(txt.includes('أجبت على 0 من 2'), 'شريط التقدم الابتدائي');
+  const ord1 = await p.evaluate(() => Array.from(document.querySelectorAll('#cxHwOnline input[name="hw_h1_a"]')).map(i => i.value).join(','));
+  assert.deepStrictEqual(ord1.split(',').sort(), ['0', '1', '2'], 'كل الخيارات موجودة بقيمها الأصلية');
+  // اختيار بالقيمة الأصلية (لا بالموضع) ثم تقدم 1 من 2، والتسليم الناقص يمرّ بعد التأكيد
+  p.on('dialog', d => d.accept());
+  await p.evaluate(() => { document.querySelector('#cxHwOnline input[name="hw_h1_a"][value="1"]').click(); });
+  assert((await p.evaluate(() => document.body.innerText)).includes('أجبت على 1 من 2'), 'شريط التقدم لا يتحدث');
+  await p.evaluate(() => { document.querySelector('#cxHwOnline input[name="hw_h1_b"][value="1"]').click(); });
+  assert((await p.evaluate(() => document.body.innerText)).includes('أجبت على 2 من 2'));
   await p.locator('button', { hasText: 'تسليم الواجب' }).first().click(); await p.waitForTimeout(1000);
   const sub = await p.evaluate(() => window.__submits);
   assert.strictEqual(sub.length, 1); assert.strictEqual(sub[0].p_id, 'h1'); assert.deepStrictEqual(sub[0].p_answers, { a: 1, b: 1 });

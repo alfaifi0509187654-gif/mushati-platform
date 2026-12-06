@@ -57,7 +57,56 @@
     return Math.round(result.ratio * (Number(weight) || 10) * 10) / 10;
   }
 
-  var api = { calc: calc, score: score };
+  /* تحليل الإنجاز: دالة نقية قابلة للاختبار.
+     نسبة الإنجاز = عدد الواجبات المسلَّمة (لها درجة) ÷ الواجبات التي حان موعدها أو لها درجة.
+     الواجب الذي لم يحن موعده ولا درجة له لا يُحتسب على أحد. */
+  function insights(assignments, students, opts) {
+    opts = opts || {};
+    var today = opts.today || todayISO();
+    var low = opts.lowThreshold == null ? 50 : Number(opts.lowThreshold);
+    var list = (Array.isArray(assignments) ? assignments : []).filter(function (a) { return a && Number(a.maxGrade) > 0; });
+    var studs = Array.isArray(students) ? students : [];
+    function graded(a, id) { var g = a.grades && a.grades[id]; return !!g && g.value !== null && g.value !== undefined && g.value !== ''; }
+    function ratio(a, id) { var max = Number(a.maxGrade); return Math.max(0, Math.min(max, Number(a.grades[id].value) || 0)) / max; }
+    var lessons = {}, sumAll = 0, cntAll = 0, doneAll = 0, countedAll = 0;
+    var perAssignment = list.map(function (a) {
+      var duePassed = !a.due || String(a.due) <= today, n = 0, sum = 0;
+      studs.forEach(function (s) { if (graded(a, s.id)) { n++; sum += ratio(a, s.id); } });
+      var code = a.lesson || '';
+      if (!lessons[code]) lessons[code] = { code: code, sum: 0, n: 0, assignments: 0 };
+      lessons[code].sum += sum; lessons[code].n += n; lessons[code].assignments++;
+      sumAll += sum; cntAll += n;
+      return {
+        id: a.id, title: a.title, lesson: code, due: a.due || '', max: Number(a.maxGrade), duePassed: duePassed,
+        graded: n, total: studs.length, missing: duePassed ? studs.length - n : 0,
+        rate: studs.length ? Math.round(n / studs.length * 100) : null,
+        avg: n ? Math.round(sum / n * 100) : null
+      };
+    });
+    var perStudent = studs.map(function (s) {
+      var counted = 0, done = 0;
+      list.forEach(function (a) {
+        var g = graded(a, s.id), duePassed = !a.due || String(a.due) <= today;
+        if (g || duePassed) { counted++; if (g) done++; }
+      });
+      doneAll += done; countedAll += counted;
+      var r = calc(list, s.id, opts);
+      var completion = counted ? Math.round(done / counted * 100) : null;
+      return { id: s.id, name: s.name, counted: counted, done: done, completion: completion, percent: r.percent, low: completion != null && completion < low };
+    });
+    var perLesson = Object.keys(lessons).map(function (k) {
+      var l = lessons[k];
+      return { code: l.code, assignments: l.assignments, entries: l.n, avg: l.n ? Math.round(l.sum / l.n * 100) : null };
+    });
+    return {
+      perAssignment: perAssignment, perStudent: perStudent, perLesson: perLesson,
+      completion: countedAll ? Math.round(doneAll / countedAll * 100) : null,
+      avg: cntAll ? Math.round(sumAll / cntAll * 100) : null,
+      lowCount: perStudent.filter(function (x) { return x.low; }).length
+    };
+  }
+
+  var api = { calc: calc, score: score, insights: insights };
   root.mxHwCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -86,7 +135,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  var viewClass = null;
+  var viewClass = null, viewMode = 'lessons';
 
   function classKeys() {
     /* مفاتيح الشعب الفعلية هي مفاتيح state.classes (مثل g12_s1_أ) لا state.sections */
@@ -196,6 +245,9 @@
     h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px"><label>🏫 الشعبة:</label><select class="form-input" style="max-width:200px" onchange="mxHwSetClass(this.value)">' +
       keys.map(function (k) { return '<option value="' + esc(k) + '"' + (k === ck ? ' selected' : '') + '>' + esc(classLabel(k)) + '</option>'; }).join('') + '</select>' +
       '<label style="margin-inline-start:12px"><input type="checkbox" ' + (rules.dropLowest > 0 ? 'checked ' : '') + 'onchange="mxHwToggleDrop(this.checked)"> إسقاط أدنى واجب (عند 3 واجبات فأكثر)</label></div></div>';
+    h += tabsHtml();
+    if (viewMode === 'insights') return h + insightsHtml(ck) + backBtn();
+    if (viewMode === 'grid') return h + gridHtml(ck) + backBtn();
     chapters().forEach(function (ch) {
       h += '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">' + esc(ch.name) + '</div>';
       (ch.lessons || []).forEach(function (l) {
@@ -211,9 +263,98 @@
       });
       h += '</div>';
     });
-    h += '<button class="btn btn-ghost" style="margin-top:12px" onclick="closeEmbeddedLessons()">← رجوع</button>';
+    return h + backBtn();
+  }
+  function backBtn() { return '<button class="btn btn-ghost" style="margin-top:12px" onclick="closeEmbeddedLessons()">← رجوع</button>'; }
+  function tabsHtml() {
+    var t = [['lessons', '📚 الدروس'], ['insights', '📊 الإنجاز'], ['grid', '✍️ الرصد الجماعي']];
+    return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">' + t.map(function (x) {
+      return '<button class="btn ' + (viewMode === x[0] ? 'btn-primary' : 'btn-ghost') + ' btn-sm" onclick="mxHwSetMode(\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function bar(p, color) {
+    var v = p == null ? 0 : p;
+    return '<div style="background:var(--border,#e2e8f0);border-radius:6px;height:8px;min-width:80px;overflow:hidden"><div style="width:' + v + '%;height:100%;background:' + (color || '#16a34a') + '"></div></div>';
+  }
+  function pctTxt(p) { return p == null ? '—' : p + '%'; }
+  function lowT() { var r = (root.state && root.state.hwRules) || {}; return r.lowThreshold == null ? 50 : r.lowThreshold; }
+  function insightsHtml(ck) {
+    var students = (root.state.classes && root.state.classes[ck]) || [];
+    var arr = root.getHomeworkAssignments(ck);
+    if (!arr.length) return '<div class="card" style="margin-top:12px"><div class="empty"><h4>لا توجد واجبات لهذه الشعبة بعد</h4></div></div>';
+    var I = insights(arr, students, { dropLowest: rulesOpts().dropLowest, lowThreshold: lowT() });
+    var titleOf = {}; chapters().forEach(function (ch) { (ch.lessons || []).forEach(function (l) { titleOf[l.code] = l.title; }); });
+    var h = '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">ملخص ' + esc(classLabel(ck)) + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' +
+      '<div class="card" style="flex:1;min-width:130px"><div class="sts-hint">نسبة الإنجاز</div><b style="font-size:22px">' + pctTxt(I.completion) + '</b></div>' +
+      '<div class="card" style="flex:1;min-width:130px"><div class="sts-hint">متوسط الدرجات</div><b style="font-size:22px">' + pctTxt(I.avg) + '</b></div>' +
+      '<div class="card" style="flex:1;min-width:130px"><div class="sts-hint">طلاب دون ' + lowT() + '% إنجازًا</div><b style="font-size:22px">' + I.lowCount + '</b></div></div>' +
+      '<div class="sts-hint" style="margin-top:8px">الإنجاز = الواجبات المسلَّمة ÷ الواجبات التي حان موعدها. الواجب الذي لم يحن موعده لا يُحتسب.</div></div>';
+    h += '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">حسب الواجب</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start">الواجب</th><th>التسليم</th><th>سلّم</th><th>لم يسلّم</th><th>المتوسط</th></tr>' +
+      I.perAssignment.map(function (a) {
+        return '<tr style="border-top:1px solid var(--border,#e2e8f0)"><td>' + esc(a.lesson ? a.lesson + ' · ' : '') + esc(a.title) + '</td><td style="text-align:center">' + (a.due ? esc(a.due) : '—') + '</td><td>' + bar(a.rate) + '<span class="sts-hint">' + a.graded + '/' + a.total + ' (' + pctTxt(a.rate) + ')</span></td><td style="text-align:center">' + (a.duePassed ? a.missing : '—') + '</td><td style="text-align:center">' + pctTxt(a.avg) + '</td></tr>';
+      }).join('') + '</table></div></div>';
+    h += '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">حسب الدرس (متوسط الدرجات)</div>' +
+      I.perLesson.slice().sort(function (x, y) { return (x.avg == null ? 101 : x.avg) - (y.avg == null ? 101 : y.avg); }).map(function (l) {
+        return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--border,#e2e8f0)"><div style="flex:1">' + esc(l.code ? l.code + ' · ' + (titleOf[l.code] || '') : 'بلا درس') + '</div><div style="width:120px">' + bar(l.avg, l.avg != null && l.avg < 50 ? '#dc2626' : '#16a34a') + '</div><b style="width:44px;text-align:center">' + pctTxt(l.avg) + '</b></div>';
+      }).join('') + '</div>';
+    var sorted = I.perStudent.slice().sort(function (x, y) { return (x.completion == null ? 101 : x.completion) - (y.completion == null ? 101 : y.completion); });
+    h += '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">حسب الطالب (الأقل إنجازًا أولًا)</div>' +
+      '<div style="margin:6px 0"><label>حد التنبيه: <input type="number" min="0" max="100" class="form-input" style="width:80px;display:inline-block" value="' + lowT() + '" onchange="mxHwSetLow(this.value)"> %</label></div>' +
+      '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start">الطالب</th><th>سلّم</th><th>الإنجاز</th><th>درجة الواجبات</th></tr>' +
+      sorted.map(function (s) {
+        var r = calc(arr, s.id, rulesOpts()), sc = score(r, weight());
+        return '<tr style="border-top:1px solid var(--border,#e2e8f0);' + (s.low ? 'background:rgba(220,38,38,.08)' : '') + '"><td>' + (s.low ? '⚠️ ' : '') + esc(s.name) + '</td><td style="text-align:center">' + s.done + '/' + s.counted + '</td><td>' + bar(s.completion, s.low ? '#dc2626' : '#16a34a') + '<span class="sts-hint">' + pctTxt(s.completion) + '</span></td><td style="text-align:center">' + (sc == null ? '—' : sc + ' / ' + weight()) + '</td></tr>';
+      }).join('') + '</table></div></div>';
     return h;
   }
+  function sortedAssignments(ck) {
+    return root.getHomeworkAssignments(ck).slice().sort(function (a, b) { return String(a.lesson || '').localeCompare(String(b.lesson || ''), undefined, { numeric: true }) || String(a.due || a.date || '').localeCompare(String(b.due || b.date || '')); });
+  }
+  function gridHtml(ck) {
+    var students = (root.state.classes && root.state.classes[ck]) || [];
+    var arr = sortedAssignments(ck);
+    if (!arr.length) return '<div class="card" style="margin-top:12px"><div class="empty"><h4>لا توجد واجبات لهذه الشعبة بعد</h4></div></div>';
+    var h = '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">الرصد الجماعي</div><div class="sts-hint">اكتب الدرجة ثم Tab للانتقال للخانة التالية. 🌐 = درجة من الحل الإلكتروني (تعديلها يدويًا يستبدلها). أزرار التعبئة تملأ الخانات الفارغة فقط ولا تغيّر المرصود.</div>' +
+      '<div style="overflow:auto;max-height:70vh;margin-top:8px"><table style="border-collapse:collapse;min-width:100%"><tr><th style="text-align:start;position:sticky;inset-inline-start:0;background:var(--card,#fff)">الطالب</th>' +
+      arr.map(function (a) {
+        return '<th style="min-width:110px;padding:4px"><div>' + esc(a.lesson ? a.lesson + ' · ' : '') + esc(a.title) + '</div><div class="sts-hint">من ' + esc(a.maxGrade) + (a.due ? ' · ' + esc(a.due) : '') + '</div>' +
+          '<button class="btn btn-ghost btn-sm" title="املأ الفارغ بالدرجة العظمى" onclick="mxHwFill(\'' + esc(a.id) + '\',\'max\')">الكل كامل</button> <button class="btn btn-ghost btn-sm" title="املأ الفارغ بصفر" onclick="mxHwFill(\'' + esc(a.id) + '\',\'zero\')">الفارغ 0</button></th>';
+      }).join('') + '</tr>' +
+      students.map(function (s, i) {
+        return '<tr style="border-top:1px solid var(--border,#e2e8f0)"><td style="white-space:nowrap;position:sticky;inset-inline-start:0;background:var(--card,#fff)">' + (i + 1) + '. ' + esc(s.name) + '</td>' + arr.map(function (a) {
+          var g = a.grades && a.grades[s.id];
+          return '<td style="text-align:center;padding:2px"><input type="number" class="gr-input" style="width:72px" min="0" max="' + esc(a.maxGrade) + '" placeholder="—" value="' + (g ? esc(g.value) : '') + '" onchange="mxHwGridSet(\'' + esc(a.id) + '\',\'' + esc(s.id) + '\',this)">' + (g && g.src === 'online' ? '<span title="درجة إلكترونية"> 🌐</span>' : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div></div>';
+    return h;
+  }
+  root.mxHwSetMode = function (m) { viewMode = m; render(); };
+  root.mxHwSetLow = function (v) {
+    v = Math.max(0, Math.min(100, Number(v) || 0));
+    if (!root.state.hwRules) root.state.hwRules = {};
+    root.state.hwRules.lowThreshold = v; root.save(); render();
+  };
+  root.mxHwGridSet = function (aid, stid, input) {
+    var a = root.getHomeworkAssignments(viewClass).filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    var v = input.value;
+    if (v === '' || v === null) { root.setHomeworkGrade(viewClass, aid, stid, null); return; }
+    v = Math.max(0, Math.min(Number(a.maxGrade) || 10, Number(v) || 0));
+    root.setHomeworkGrade(viewClass, aid, stid, v);
+    input.value = v;
+  };
+  root.mxHwFill = function (aid, mode) {
+    var a = root.getHomeworkAssignments(viewClass).filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    var students = (root.state.classes && root.state.classes[viewClass]) || [];
+    var empty = students.filter(function (s) { return !(a.grades && a.grades[s.id]); });
+    if (!empty.length) { root.toast('لا توجد خانات فارغة في هذا الواجب'); return; }
+    var val = mode === 'max' ? (Number(a.maxGrade) || 10) : 0;
+    if (!root.confirm('تعبئة ' + empty.length + ' خانة فارغة بالقيمة ' + val + ' في «' + (a.title || '') + '»؟ لن تتغير الدرجات المرصودة.')) return;
+    empty.forEach(function (s) { root.setHomeworkGrade(viewClass, aid, s.id, val); });
+    render(); root.toast('✅ تمت التعبئة');
+  };
 
   function render() {
     var l = document.getElementById('eduListView'), d = document.getElementById('lessonDetail');
