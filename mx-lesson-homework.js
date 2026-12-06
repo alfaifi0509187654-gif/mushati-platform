@@ -89,8 +89,9 @@
   var viewClass = null;
 
   function classKeys() {
+    /* مفاتيح الشعب الفعلية هي مفاتيح state.classes (مثل g12_s1_أ) لا state.sections */
     var s = root.state || {};
-    return Object.keys(s.sections || {}).filter(function (k) { return s.sections[k] && s.sections[k].length; });
+    return Object.keys(s.classes || {}).filter(function (k) { return /^.+_.+_.+/.test(k) && s.classes[k] && s.classes[k].length; });
   }
   function classLabel(ck) { var p = String(ck).split('_'); return 'شعبة ' + (p.slice(2).join('_') || ck); }
   function chapters() {
@@ -108,6 +109,80 @@
     return { n: n, total: students.length };
   }
 
+  /* ===== أسئلة تلقائية من بنك الفصل + نشر للطلاب + سحب التسليمات ===== */
+  var subStats = {};
+  function cloudOn() { return !!(root.__mx && root.__mx.isOn && root.__mx.isOn()); }
+  function bankFor(code) {
+    var ch = String(code || '').split('-')[0];
+    var b = root.state && root.state.questionBank && root.state.questionBank['g12_s1::chapter-' + ch];
+    return (Array.isArray(b) ? b : []).filter(function (q) {
+      return q && q.status === 'approved' && typeof q.q === 'string' && q.q.trim() && Array.isArray(q.options) &&
+        q.options.length >= 2 && q.options.length <= 6 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length;
+    });
+  }
+  function usedIds(cks) {
+    var u = {};
+    cks.forEach(function (ck) { root.getHomeworkAssignments(ck).forEach(function (a) { (a.questions || []).forEach(function (q) { u[q.id] = 1; }); }); });
+    return u;
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  /* يسحب n سؤالًا معتمدًا من بنك فصل الدرس، ويفضّل ما لم يُستخدم في واجبات سابقة. لا يؤلّف أسئلة. */
+  function pick(code, n, cks) {
+    var bank = bankFor(code), used = usedIds(cks);
+    var fresh = shuffle(bank.filter(function (q) { return !used[q.id]; }));
+    var again = shuffle(bank.filter(function (q) { return used[q.id]; }));
+    return fresh.concat(again).slice(0, n).map(function (q) { return { id: q.id, q: q.q, options: q.options.slice(), answer: q.answer }; });
+  }
+  function publish(ck, a) {
+    if (!a.questions || !a.questions.length) return Promise.resolve();
+    if (!cloudOn()) { a.online = { at: (a.online && a.online.at) || 0, dirty: true }; return Promise.resolve(); }
+    return root.__mx.rpc('mx_t_hw_publish', { p_a: { id: a.id, class_key: ck, lesson: a.lesson || '', title: a.title, max_grade: a.maxGrade, due: a.due || '', questions: a.questions, published: true } })
+      .then(function (r) {
+        if (r && r.ok) a.online = { at: Date.now() };
+        else if (r && r.error === 'locked') { a.online = { at: (a.online && a.online.at) || Date.now(), locked: true }; root.toast('⚠️ ' + (r.message || 'الواجب مقفل لوجود تسليمات')); }
+        else { a.online = { at: (a.online && a.online.at) || 0, dirty: true }; root.toast('⚠️ تعذر نشر الواجب للطلاب، سيُعاد المحاولة تلقائيًا'); }
+        root.save();
+      }).catch(function () { a.online = { at: (a.online && a.online.at) || 0, dirty: true }; root.save(); });
+  }
+  var pulling = false;
+  function pull() {
+    if (pulling || !cloudOn() || !root.state) return Promise.resolve();
+    pulling = true;
+    var jobs = [], changed = false;
+    Object.keys(root.state.studentGrades || {}).forEach(function (ck) {
+      var cg = root.state.studentGrades[ck];
+      ((cg && cg.homework && cg.homework.assignments) || []).forEach(function (a) {
+        if (!a.questions || !a.questions.length) return;
+        var pre = (a.online && a.online.dirty) ? publish(ck, a) : Promise.resolve();
+        jobs.push(pre.then(function () {
+          if (!(a.online && a.online.at)) return null;
+          return root.__mx.rpc('mx_t_hw_submissions', { p_id: a.id }).then(function (r) {
+            var items = (r && r.items) || [];
+            subStats[a.id] = items.length;
+            items.forEach(function (it) {
+              var ts = Date.parse(it.submitted_at) || 0, cur = a.grades && a.grades[it.student_id];
+              if (!cur || ts > (cur.ts || 0)) { if (!a.grades) a.grades = {}; a.grades[it.student_id] = { value: Number(it.score), ts: ts, src: 'online' }; changed = true; }
+            });
+          });
+        }).catch(function () {}));
+      });
+    });
+    return Promise.all(jobs).then(function () {
+      pulling = false;
+      if (changed) root.save();
+      var d = document.getElementById('lessonDetail');
+      if (d && d.style.display === 'block' && d.innerHTML.indexOf('واجبات الدروس') >= 0) render();
+    }).catch(function () { pulling = false; });
+  }
+  root.mxHwPull = pull;
+  setTimeout(pull, 7000);
+  setInterval(function () { if (!document.hidden) pull(); }, 300000);
+
+  function qBadge(a) {
+    if (!a.questions || !a.questions.length) return ' · يدوي (بلا أسئلة إلكترونية)';
+    var state = a.online && a.online.at ? '🌐 منشور' : '⏳ بانتظار النشر';
+    return ' · ' + state + ' · ' + a.questions.length + ' سؤال' + (subStats[a.id] != null ? ' · ' + subStats[a.id] + ' تسليم' : '');
+  }
   function panel() {
     var keys = classKeys();
     if (!viewClass || keys.indexOf(viewClass) < 0) viewClass = root.stuOpenClass && keys.indexOf(root.stuOpenClass) >= 0 ? root.stuOpenClass : keys[0];
@@ -128,7 +203,7 @@
         h += '<div style="border-top:1px solid var(--border,#e2e8f0);padding:10px 0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">' + esc(l.code) + ' · ' + esc(l.title) + '</b><span class="sts-hint">' + list.length + ' واجب</span><button class="btn btn-primary btn-sm" onclick="mxHwOpenForm(\'' + esc(l.code) + '\')">+ واجب</button></div>';
         list.forEach(function (a) {
           var st = stats(ck, a);
-          h += '<div class="hw-card" style="margin-top:8px"><div class="hw-card-head"><div style="flex:1"><div class="hw-title">' + esc(a.title) + '</div><div class="hw-meta">' + (a.due ? '📅 التسليم ' + esc(a.due) + ' · ' : '') + 'أقصى ' + esc(a.maxGrade) + ' · مرصود ' + st.n + '/' + st.total + '</div></div>' +
+          h += '<div class="hw-card" style="margin-top:8px"><div class="hw-card-head"><div style="flex:1"><div class="hw-title">' + esc(a.title) + '</div><div class="hw-meta">' + (a.due ? '📅 التسليم ' + esc(a.due) + ' · ' : '') + 'أقصى ' + esc(a.maxGrade) + ' · مرصود ' + st.n + '/' + st.total + qBadge(a) + '</div></div>' +
             '<button class="btn btn-ghost btn-sm" onclick="mxHwOpenGrades(\'' + esc(a.id) + '\')">رصد</button> ' +
             '<button class="btn btn-ghost btn-sm" onclick="mxHwOpenForm(\'' + esc(l.code) + '\',\'' + esc(a.id) + '\')">تعديل</button></div></div>';
         });
@@ -145,7 +220,7 @@
     if (l) l.style.display = 'none';
     if (d) { d.style.display = 'block'; d.innerHTML = panel(); }
   }
-  root.openEducationAssignments = render;
+  root.openEducationAssignments = function () { render(); pull(); };
   root.mxHwSetClass = function (ck) { viewClass = ck; render(); };
   root.mxHwToggleDrop = function (on) {
     if (!root.state.hwRules) root.state.hwRules = {};
@@ -169,6 +244,15 @@
       '<div class="field"><label>عنوان الواجب</label><input id="mxHwTitle" class="form-input" value="' + esc(a ? a.title : '') + '"></div>' +
       '<div class="field"><label>الدرجة العظمى</label><input id="mxHwMax" type="number" min="1" class="form-input" value="' + esc(a ? a.maxGrade : 10) + '"></div>' +
       '<div class="field"><label>موعد التسليم</label><input id="mxHwDue" type="date" class="form-input" value="' + esc(a && a.due ? a.due : '') + '"></div>';
+    var avail = bankFor(code).length;
+    if (!a) {
+      b += '<div class="field"><label>الأسئلة الإلكترونية (تُسحب تلقائيًا من بنك الفصل)</label><input id="mxHwN" type="number" min="0" max="30" class="form-input" value="' + (avail ? Math.min(5, avail) : 0) + '"><div class="sts-hint">' +
+        (avail ? 'المتاح في بنك الفصل: ' + avail + ' سؤالًا معتمدًا. اجعل العدد 0 لواجب يدوي بلا أسئلة.' : 'لا يوجد بنك أسئلة معتمد لفصل هذا الدرس، فسيُحفظ الواجب يدويًا.') + '</div></div>';
+    } else if (a.questions && a.questions.length) {
+      b += '<div class="field"><div class="sts-hint">يحوي ' + a.questions.length + ' سؤالًا إلكترونيًا.</div><label><input type="checkbox" id="mxHwRe"> سحب أسئلة جديدة بدل الحالية (لا يعمل بعد وجود تسليمات)</label></div>';
+    } else if (avail) {
+      b += '<div class="field"><label>إضافة أسئلة إلكترونية من بنك الفصل</label><input id="mxHwN" type="number" min="0" max="30" class="form-input" value="0"><div class="sts-hint">المتاح: ' + avail + ' سؤالًا.</div></div>';
+    }
     if (!a) {
       b += '<div class="field"><label>الشعب</label><div>' + keys.map(function (k) {
         return '<label style="display:inline-block;margin:4px 10px 4px 0"><input type="checkbox" class="mxHwCk" value="' + esc(k) + '" ' + (k === ck ? 'checked' : '') + '> ' + esc(classLabel(k)) + '</label>';
@@ -189,16 +273,31 @@
     if (aid) {
       var a = root.getHomeworkAssignments(viewClass).filter(function (x) { return x.id === aid; })[0];
       if (!a) return;
+      var wasQ = a.questions && a.questions.length;
       a.title = t; a.maxGrade = max; a.due = due; a.lesson = code;
+      var re = document.getElementById('mxHwRe'), nEl = document.getElementById('mxHwN');
+      var want = re && re.checked ? Math.min(30, Math.max(1, a.questions.length)) : (nEl ? Math.min(30, Math.max(0, Math.floor(Number(nEl.value) || 0))) : 0);
+      if (want > 0) {
+        if (bankFor(code).length) a.questions = pick(code, want, [viewClass]);
+        else root.toast('⚠️ لا يوجد بنك أسئلة لهذا الفصل');
+      }
+      if (a.questions && a.questions.length) { publish(viewClass, a); }
+      else if (wasQ) { /* لا شيء */ }
     } else {
       var cks = Array.prototype.map.call(document.querySelectorAll('.mxHwCk:checked'), function (x) { return x.value; });
       if (!cks.length) { root.toast('⚠️ اختر شعبة واحدة على الأقل'); return; }
       var gid = root.uid();
+      var nEl2 = document.getElementById('mxHwN'), want2 = nEl2 ? Math.min(30, Math.max(0, Math.floor(Number(nEl2.value) || 0))) : 0;
+      var qs = want2 > 0 && bankFor(code).length ? pick(code, want2, cks) : [];
+      if (want2 > 0 && !qs.length) root.toast('⚠️ لا يوجد بنك أسئلة لهذا الفصل، حُفظ الواجب يدويًا');
       cks.forEach(function (ck) {
-        root.getHomeworkAssignments(ck).push({
+        var na = {
           id: root.uid(), title: t, maxGrade: max, date: new Date().toISOString().slice(0, 10),
           due: due, lesson: code, gid: gid, grades: {}
-        });
+        };
+        if (qs.length) na.questions = JSON.parse(JSON.stringify(qs));
+        root.getHomeworkAssignments(ck).push(na);
+        if (qs.length) publish(ck, na);
       });
     }
     root.save(); root.closeModal(); render(); root.toast('✅ تم حفظ الواجب');

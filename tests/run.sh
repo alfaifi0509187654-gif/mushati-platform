@@ -5,4 +5,6 @@ cd "$(dirname "$0")"
 node grade-outbox.test.js
 node smoke.test.js
 node homework.test.js
+node homework-online.test.js
+node homework-student.test.js
 echo "كل الاختبارات نجحت"
