@@ -100,7 +100,7 @@ declare me uuid := auth.uid();
 begin
   if me is null or not public.mx_require_app_role(array['admin']) then return jsonb_build_object('error','forbidden'); end if;
   return jsonb_build_object('items', coalesce((
-    select jsonb_agg(jsonb_build_object('student_id',x.student_id,'score',x.score,'max',x.max,'correct',x.correct,'total',x.total,'attempts',x.attempts,'submitted_at',x.submitted_at) order by x.submitted_at)
+    select jsonb_agg(jsonb_build_object('student_id',x.student_id,'score',x.score,'max',x.max,'correct',x.correct,'total',x.total,'attempts',x.attempts,'submitted_at',x.submitted_at,'answers',x.answers) order by x.submitted_at)
     from public.mx_hw_submissions x where x.owner=me and x.assignment_id=p_id), '[]'::jsonb));
 end $$;
 
@@ -158,3 +158,5 @@ revoke all on function public.mx_t_hw_publish(jsonb), public.mx_t_hw_list(), pub
 grant execute on function public.mx_t_hw_publish(jsonb), public.mx_t_hw_list(), public.mx_t_hw_submissions(text) to authenticated, service_role;
 revoke all on function public.mx_s_hw_list(uuid), public.mx_s_hw_submit(uuid, text, jsonb) from public;
 grant execute on function public.mx_s_hw_list(uuid), public.mx_s_hw_submit(uuid, text, jsonb) to anon, authenticated, service_role;
+
+-- تحديث (2026-12-06، بموافقة المالك): دالة المعلم mx_t_hw_submissions تُرجع الآن answers لتحليل الأسئلة. طُبّق على القاعدة كترحيل mx_t_hw_submissions_return_answers.

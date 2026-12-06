@@ -35,6 +35,7 @@ const closed = { id: 'h2', title: 'واجب منتهٍ', lesson: '2-2', max_grad
   assert.strictEqual(await p.evaluate(() => window.__submits.length), 0, 'يجب ألا يُرسل تسليم فارغ');
   // اختيار وتسليم
   // تحسينات الطالب: لا إشعار «وضع العرض فقط»، المتبقي للموعد، شريط التقدم، خلط ثابت للخيارات
+  assert(txt.includes('عندك 1 واجب لم تسلّمه'), 'تذكير الواجبات غير المسلّمة داخل المنصة');
   assert(!txt.includes('وضع العرض فقط'), 'إشعار العرض فقط يجب ألا يظهر في الواجبات');
   assert(txt.includes('أجبت على 0 من 2'), 'شريط التقدم الابتدائي');
   const ord1 = await p.evaluate(() => Array.from(document.querySelectorAll('#cxHwOnline input[name="hw_h1_a"]')).map(i => i.value).join(','));

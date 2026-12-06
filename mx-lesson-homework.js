@@ -106,7 +106,42 @@
     };
   }
 
-  var api = { calc: calc, score: score, insights: insights };
+  /* تحليل الأسئلة: نسبة الإجابة الصحيحة لكل سؤال وأكثر خيار خاطئ اختيارًا */
+  function questionStats(assignment, items) {
+    var qs = (assignment && assignment.questions) || [], subs = Array.isArray(items) ? items : [];
+    return qs.map(function (q) {
+      var total = 0, ok = 0, wrong = {};
+      subs.forEach(function (s) {
+        var a = s && s.answers && s.answers[q.id];
+        if (a === undefined || a === null) { total++; return; }
+        total++;
+        if (Number(a) === q.answer) ok++; else wrong[a] = (wrong[a] || 0) + 1;
+      });
+      var top = null;
+      Object.keys(wrong).forEach(function (k) { if (!top || wrong[k] > top.count) top = { index: Number(k), text: (q.options || [])[Number(k)], count: wrong[k] }; });
+      return { id: q.id, q: q.q, total: total, correct: ok, rate: total ? Math.round(ok / total * 100) : null, wrongTop: top };
+    });
+  }
+
+  /* إدخال بنك أسئلة جاهز دون استبدال أي سؤال موجود: يتجاهل المكرر بالمعرّف أو بنص السؤال مع خياراته */
+  function normQ(q) { return String(q.q || '').replace(/\s+/g, ' ').trim() + '|' + (q.options || []).map(function (o) { return String(o).replace(/\s+/g, ' ').trim(); }).join('|'); }
+  function seedBank(st, data) {
+    if (!st || !data || !Array.isArray(data.questions) || !data.chapter_key) return 0;
+    if (!st.questionBank) st.questionBank = {};
+    var arr = st.questionBank[data.chapter_key];
+    if (!Array.isArray(arr)) arr = st.questionBank[data.chapter_key] = [];
+    var seenId = {}, seenTxt = {}, added = 0;
+    arr.forEach(function (x) { seenId[x.id] = 1; seenTxt[normQ(x)] = 1; });
+    data.questions.forEach(function (q) {
+      if (!q || !q.id || !q.q || !Array.isArray(q.options) || !Number.isInteger(q.answer)) return;
+      if (seenId[q.id] || seenTxt[normQ(q)]) return;
+      arr.push(JSON.parse(JSON.stringify(q)));
+      seenId[q.id] = 1; seenTxt[normQ(q)] = 1; added++;
+    });
+    return added;
+  }
+
+  var api = { calc: calc, score: score, insights: insights, questionStats: questionStats, seedBank: seedBank };
   root.mxHwCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -159,7 +194,7 @@
   }
 
   /* ===== أسئلة تلقائية من بنك الفصل + نشر للطلاب + سحب التسليمات ===== */
-  var subStats = {};
+  var subStats = {}, subData = {};
   function cloudOn() { return !!(root.__mx && root.__mx.isOn && root.__mx.isOn()); }
   function bankFor(code) {
     var ch = String(code || '').split('-')[0];
@@ -177,9 +212,13 @@
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* يسحب n سؤالًا معتمدًا من بنك فصل الدرس، ويفضّل ما لم يُستخدم في واجبات سابقة. لا يؤلّف أسئلة. */
   function pick(code, n, cks) {
-    var bank = bankFor(code), used = usedIds(cks);
+    var all = bankFor(code), used = usedIds(cks);
+    var tagged = all.filter(function (q) { return q.lesson === code; });
+    /* إن كان في البنك أسئلة موسومة بهذا الدرس تُفضَّل، ويُكمَّل الباقي من بقية أسئلة الفصل */
+    var bank = tagged.length >= n ? tagged : tagged.concat(all.filter(function (q) { return q.lesson !== code; }));
     var fresh = shuffle(bank.filter(function (q) { return !used[q.id]; }));
     var again = shuffle(bank.filter(function (q) { return used[q.id]; }));
+    if (tagged.length && tagged.length < n) { var tf = shuffle(tagged); fresh = tf.filter(function (q) { return !used[q.id]; }).concat(fresh.filter(function (q) { return q.lesson !== code; })); again = tf.filter(function (q) { return used[q.id]; }).concat(again.filter(function (q) { return q.lesson !== code; })); }
     return fresh.concat(again).slice(0, n).map(function (q) { return { id: q.id, q: q.q, options: q.options.slice(), answer: q.answer }; });
   }
   function publish(ck, a) {
@@ -207,7 +246,7 @@
           if (!(a.online && a.online.at)) return null;
           return root.__mx.rpc('mx_t_hw_submissions', { p_id: a.id }).then(function (r) {
             var items = (r && r.items) || [];
-            subStats[a.id] = items.length;
+            subStats[a.id] = items.length; subData[a.id] = items;
             items.forEach(function (it) {
               var ts = Date.parse(it.submitted_at) || 0, cur = a.grades && a.grades[it.student_id];
               if (!cur || ts > (cur.ts || 0)) { if (!a.grades) a.grades = {}; a.grades[it.student_id] = { value: Number(it.score), ts: ts, src: 'online' }; changed = true; }
@@ -224,7 +263,29 @@
     }).catch(function () { pulling = false; });
   }
   root.mxHwPull = pull;
+  root.mxHwPick = pick;
+  root.mxHwSeed = seedBank;
   setTimeout(pull, 7000);
+
+  /* بنك أسئلة الفصل الأول: يُدخل مرة واحدة دون استبدال أي سؤال موجود */
+  function seedChapter1(tries) {
+    var st = root.state;
+    if (!st || !st.classes) { if ((tries || 0) < 6) setTimeout(function () { seedChapter1((tries || 0) + 1); }, 3000); return; }
+    if (st.bankSeeds && st.bankSeeds.ch1_v1) return;
+    try {
+      fetch(new URL('chapter1-question-bank.json', document.baseURI).href, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d) return;
+          var n = seedBank(root.state, d);
+          if (!root.state.bankSeeds) root.state.bankSeeds = {};
+          root.state.bankSeeds.ch1_v1 = true;
+          root.save();
+          if (n && root.toast) root.toast('📚 أُضيف بنك أسئلة الفصل الأول (' + n + ' سؤالًا)');
+        }).catch(function () {});
+    } catch (e) {}
+  }
+  setTimeout(seedChapter1, 4000);
   setInterval(function () { if (!document.hidden) pull(); }, 300000);
 
   function qBadge(a) {
@@ -306,7 +367,22 @@
         var r = calc(arr, s.id, rulesOpts()), sc = score(r, weight());
         return '<tr style="border-top:1px solid var(--border,#e2e8f0);' + (s.low ? 'background:rgba(220,38,38,.08)' : '') + '"><td>' + (s.low ? '⚠️ ' : '') + esc(s.name) + '</td><td style="text-align:center">' + s.done + '/' + s.counted + '</td><td>' + bar(s.completion, s.low ? '#dc2626' : '#16a34a') + '<span class="sts-hint">' + pctTxt(s.completion) + '</span></td><td style="text-align:center">' + (sc == null ? '—' : sc + ' / ' + weight()) + '</td></tr>';
       }).join('') + '</table></div></div>';
+    h += questionsHtml(ck, arr);
     return h;
+  }
+  function questionsHtml(ck, arr) {
+    var rows = '';
+    arr.forEach(function (a) {
+      if (!a.questions || !a.questions.length || !subData[a.id] || !subData[a.id].length) return;
+      var st = questionStats(a, subData[a.id]).filter(function (x) { return x.rate != null; }).sort(function (x, y) { return x.rate - y.rate; });
+      rows += '<div style="margin-top:10px"><b>' + esc(a.lesson ? a.lesson + ' · ' : '') + esc(a.title) + '</b> <span class="sts-hint">(' + subData[a.id].length + ' تسليم)</span>' +
+        st.map(function (x) {
+          var hard = x.rate < 50;
+          return '<div style="padding:6px 0;border-top:1px solid var(--border,#e2e8f0)"><div>' + (hard ? '⚠️ ' : '') + esc(x.q) + '</div><div style="display:flex;gap:10px;align-items:center"><div style="width:120px">' + bar(x.rate, hard ? '#dc2626' : '#16a34a') + '</div><b>' + x.rate + '%</b><span class="sts-hint">(' + x.correct + '/' + x.total + ' أجابوا صحيحًا)' + (x.wrongTop ? ' · أكثر خطأ: «' + esc(x.wrongTop.text) + '» ×' + x.wrongTop.count : '') + '</span></div></div>';
+        }).join('') + '</div>';
+    });
+    return '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">تحليل الأسئلة الإلكترونية</div>' +
+      (rows || '<div class="sts-hint">يظهر هنا بعد أن يسلّم الطلاب واجبات إلكترونية. السؤال الذي تقل نسبة صوابه عن 50% يُعلَّم بـ ⚠️: إما صعب أو فيه خلل في الصياغة.</div>')  + '</div>';
   }
   function sortedAssignments(ck) {
     return root.getHomeworkAssignments(ck).slice().sort(function (a, b) { return String(a.lesson || '').localeCompare(String(b.lesson || ''), undefined, { numeric: true }) || String(a.due || a.date || '').localeCompare(String(b.due || b.date || '')); });

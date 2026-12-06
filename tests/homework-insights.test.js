@@ -28,6 +28,38 @@ assert.strictEqual(early.perStudent[0].counted, 1); assert.strictEqual(early.per
 // قوائم فارغة بلا أخطاء
 const empty = insights([], [], { today: T });
 assert.strictEqual(empty.completion, null); assert.strictEqual(empty.lowCount, 0);
+// تحليل الأسئلة
+const aq = { questions: [{ id: 'q1', q: 'س1', options: ['أ', 'ب', 'ج'], answer: 1 }, { id: 'q2', q: 'س2', options: ['أ', 'ب'], answer: 0 }] };
+const QS = require('../mx-lesson-homework.js').questionStats(aq, [
+  { answers: { q1: 1, q2: 1 } }, { answers: { q1: 2, q2: 1 } }, { answers: { q1: 2, q2: 0 } }]);
+assert.strictEqual(QS[0].rate, 33); assert.strictEqual(QS[0].wrongTop.index, 2); assert.strictEqual(QS[0].wrongTop.count, 2);
+assert.strictEqual(QS[1].rate, 33); assert.strictEqual(QS[1].wrongTop.text, 'ب');
+assert.strictEqual(require('../mx-lesson-homework.js').questionStats(aq, [])[0].rate, null);
+// بنك الفصل الأول
+const fs = require('fs'), bank = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'chapter1-question-bank.json'), 'utf8'));
+const { seedBank } = require('../mx-lesson-homework.js');
+assert.strictEqual(bank.questions.length, 70);
+assert.strictEqual(new Set(bank.questions.map(q => q.id)).size, 70);
+bank.questions.forEach(q => { assert(q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.q.trim(), q.id); assert(new Set(q.options).size === 4, 'خيارات مكررة ' + q.id); assert(/^1-[1-4]$/.test(q.lesson)); });
+const byId = Object.fromEntries(bank.questions.map(q => [q.id, q]));
+const ansText = id => byId[id].options[byId[id].answer];
+// فحص حسابي لعينة من الإجابات المفتاحية
+assert.strictEqual(ansText('ch1-1-2-14'), '9%');            // 5/55
+assert.strictEqual(ansText('ch1-1-2-17'), '16.66%');        // 200/1200
+assert.strictEqual(ansText('ch1-1-2-19'), '1.2mol');        // 2.4 × 0.5
+assert.strictEqual(ansText('ch1-1-2-24'), '0.25M');         // 10/40 لكل لتر
+assert.strictEqual(ansText('ch1-1-2-25'), '450mL');         // 750 - 300
+assert.strictEqual(ansText('ch1-1-2-28'), '1.25mol');       // 5 × 0.25
+assert.strictEqual(ansText('ch1-1-2-37'), '0.1 مولال');     // 0.2 mol / 2 kg
+assert.strictEqual(ansText('ch1-1-2-39'), '0.75');          // 3/4
+assert.strictEqual(ansText('ch1-1-4-22'), '86.7°C');        // 76.7 + 2×5
+assert.strictEqual(ansText('ch1-1-4-27'), '0.25 °C');       // 0.5 × 0.5
+assert.strictEqual(ansText('ch1-1-3-12'), '15');            // 3/2 × 10
+const st0 = { questionBank: { 'g12_s1::chapter-1': [{ id: 'mine', q: 'سؤالي', options: ['أ', 'ب'], answer: 0, status: 'approved' }] } };
+assert.strictEqual(seedBank(st0, bank), 70);
+assert.strictEqual(st0.questionBank['g12_s1::chapter-1'].length, 71, 'لا يستبدل الموجود');
+assert.strictEqual(seedBank(st0, bank), 0, 'إعادة الإدخال لا تكرر');
+assert.strictEqual(seedBank({}, bank), 70, 'حالة بلا بنك');
 console.log('homework insights (pure): OK');
 
 (async () => {
@@ -62,6 +94,16 @@ console.log('homework insights (pure): OK');
   // تجاوز الحد الأقصى يُقصّ
   await p.evaluate(() => { var i = document.querySelectorAll('#lessonDetail input.gr-input')[1]; i.value = '99'; mxHwGridSet('h1', 'st2', i); });
   assert.strictEqual(await p.evaluate(() => state.studentGrades.g12_s1_أ.homework.assignments[0].grades.st2.value), 10);
+  // سحب الأسئلة يفضّل أسئلة الدرس نفسه
+  const pk = await p.evaluate((bank) => {
+    state.questionBank = {}; window.mxHwSeed(state, bank);
+    var ok = true, n = 0;
+    for (var i = 0; i < 20; i++) { var qs = mxHwPick('1-3', 5, ['g12_s1_أ']); n += qs.length; qs.forEach(q => { if (!/^ch1-1-3-/.test(q.id)) ok = false; }); }
+    var many = mxHwPick('1-3', 15, ['g12_s1_أ']);
+    return { ok, n, many: many.length, tagged: many.filter(q => /^ch1-1-3-/.test(q.id)).length, firstTagged: many.slice(0, 11).every(q => /^ch1-1-3-/.test(q.id)) };
+  }, bank);
+  assert(pk.ok && pk.n === 100, 'أسئلة الدرس الثالث أولًا');
+  assert.strictEqual(pk.many, 15); assert.strictEqual(pk.tagged, 11); assert(pk.firstTagged, 'الموسوم بالدرس يأتي أولًا ثم يُكمَّل من الفصل');
   // تبويب الإنجاز
   await p.evaluate(() => mxHwSetMode('insights')); await p.waitForTimeout(300);
   t = await p.evaluate(() => document.getElementById('lessonDetail').innerText);
