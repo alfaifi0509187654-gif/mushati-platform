@@ -4,4 +4,5 @@ set -e
 cd "$(dirname "$0")"
 node grade-outbox.test.js
 node smoke.test.js
+node homework.test.js
 echo "كل الاختبارات نجحت"

@@ -1,0 +1,240 @@
+/* واجبات الدروس: ربط الواجب بالدرس + حساب درجة الواجبات (من 10) تلقائيًا.
+   لا يغيّر شكل البيانات الحالي: كل واجب يبقى داخل state.studentGrades[الشعبة].homework.assignments
+   وتُضاف له حقول اختيارية فقط: lesson (رمز الدرس مثل 1-2) و due (موعد التسليم) و gid (معرّف مشترك بين الشعب).
+   قواعد الحساب (قابلة للتعديل من state.hwRules):
+   - النسبة = مجموع درجات الطالب ÷ مجموع الدرجات العظمى، والدرجة النهائية = النسبة × وزن الواجبات (10).
+   - الواجب الذي لم يحن موعده ولم تُرصد له درجة لا يدخل في الحساب. بعد الموعد يُحتسب صفرًا.
+   - يُسقَط أدنى واجب واحد إن بلغ عدد الواجبات المحتسبة 3 فأكثر.
+   - الواجبات القديمة (بلا موعد) تُحتسب كما كانت. */
+(function (root) {
+  'use strict';
+
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+  /* دالة نقية قابلة للاختبار */
+  function calc(assignments, stid, opts) {
+    opts = opts || {};
+    var today = opts.today || todayISO();
+    var dropN = opts.dropLowest == null ? 1 : Math.max(0, Number(opts.dropLowest) || 0);
+    var minForDrop = opts.minForDrop || 3;
+    var list = Array.isArray(assignments) ? assignments : [];
+    var items = [], pending = 0;
+    list.forEach(function (a) {
+      var max = Number(a && a.maxGrade) || 0;
+      if (max <= 0) return;
+      var g = a.grades && a.grades[stid];
+      var graded = !!g && g.value !== null && g.value !== undefined && g.value !== '';
+      if (!graded && a.due && String(a.due) > today) { pending++; return; }
+      var val = graded ? Math.max(0, Math.min(max, Number(g.value) || 0)) : 0;
+      items.push({ val: val, max: max, graded: graded });
+    });
+    if (!items.length) {
+      return { value: null, max: null, count: list.length, entered: 0, percent: null, dropped: 0, pending: pending, score: null };
+    }
+    var dropped = 0;
+    if (dropN > 0 && items.length >= minForDrop) {
+      var n = Math.min(dropN, items.length - 2);
+      if (n > 0) {
+        var sorted = items.slice().sort(function (x, y) { return (x.val / x.max) - (y.val / y.max); });
+        var gone = sorted.slice(0, n);
+        items = items.filter(function (it) { return gone.indexOf(it) < 0; });
+        dropped = n;
+      }
+    }
+    var total = 0, maxTotal = 0, entered = 0;
+    items.forEach(function (it) { total += it.val; maxTotal += it.max; if (it.graded) entered++; });
+    var ratio = maxTotal > 0 ? total / maxTotal : 0;
+    return {
+      value: total, max: maxTotal, count: list.length, entered: entered,
+      percent: Math.round(ratio * 100), dropped: dropped, pending: pending,
+      ratio: ratio
+    };
+  }
+
+  /* الدرجة من وزن الواجبات (10 افتراضيًا) بدقة منزلة عشرية */
+  function score(result, weight) {
+    if (!result || result.ratio == null) return null;
+    return Math.round(result.ratio * (Number(weight) || 10) * 10) / 10;
+  }
+
+  var api = { calc: calc, score: score };
+  root.mxHwCalc = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof document === 'undefined') return;
+
+  /* ===== ربط الحساب بالمنصة ===== */
+  function rulesOpts() {
+    var r = (root.state && root.state.hwRules) || {};
+    return { dropLowest: r.dropLowest == null ? 1 : r.dropLowest, minForDrop: 3 };
+  }
+  function weight() { return (root.state && root.state.yearWorkWeights && root.state.yearWorkWeights.homework) || 10; }
+
+  root.calcHomeworkScore = function (stid) {
+    return calc(root.getHomeworkAssignments(root.stuOpenClass), stid, rulesOpts());
+  };
+  root.cdCalcHomeworkScore = function (stid) {
+    var cg = root.CD && root.CD.state && root.CD.state.studentGrades && root.CD.state.studentGrades[root.CD.classKey];
+    var arr = (cg && cg.homework && cg.homework.assignments) || [];
+    if (!arr.length) return { percent: null };
+    var r = calc(arr, stid, rulesOpts());
+    return { percent: r.percent };
+  };
+
+  /* ===== واجهة المنهج: أيقونة الواجبات ===== */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  var viewClass = null;
+
+  function classKeys() {
+    var s = root.state || {};
+    return Object.keys(s.sections || {}).filter(function (k) { return s.sections[k] && s.sections[k].length; });
+  }
+  function classLabel(ck) { var p = String(ck).split('_'); return 'شعبة ' + (p.slice(2).join('_') || ck); }
+  function chapters() {
+    var cur = (root.state && root.state.curriculum && root.state.curriculum.g12_s1) || (root.CURRICULUM && root.CURRICULUM.g12_s1) || {};
+    var all = Array.isArray(cur) ? cur : (cur.chapters || []);
+    return all.slice(0, 4);
+  }
+  function lessonAssignments(ck, code) {
+    return root.getHomeworkAssignments(ck).filter(function (a) { return a.lesson === code; });
+  }
+  function stats(ck, a) {
+    var students = (root.state.classes && root.state.classes[ck]) || [];
+    var n = 0;
+    students.forEach(function (s) { if (a.grades && a.grades[s.id]) n++; });
+    return { n: n, total: students.length };
+  }
+
+  function panel() {
+    var keys = classKeys();
+    if (!viewClass || keys.indexOf(viewClass) < 0) viewClass = root.stuOpenClass && keys.indexOf(root.stuOpenClass) >= 0 ? root.stuOpenClass : keys[0];
+    var ck = viewClass;
+    var rules = rulesOpts();
+    var h = '<div class="card"><div class="card-title">📋 واجبات الدروس</div>' +
+      '<div class="card-sub">واجبات كل درس تُجمع تلقائيًا في درجة الواجبات (' + weight() + ' من أعمال السنة). الواجب الذي لم يحن موعده لا يُحتسب على الطالب.</div>';
+    if (!ck) {
+      return h + '<div class="empty"><h4>لا توجد شعب مفعّلة</h4></div><button class="btn btn-ghost" style="margin-top:12px" onclick="closeEmbeddedLessons()">← رجوع</button></div>';
+    }
+    h += '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px"><label>🏫 الشعبة:</label><select class="form-input" style="max-width:200px" onchange="mxHwSetClass(this.value)">' +
+      keys.map(function (k) { return '<option value="' + esc(k) + '"' + (k === ck ? ' selected' : '') + '>' + esc(classLabel(k)) + '</option>'; }).join('') + '</select>' +
+      '<label style="margin-inline-start:12px"><input type="checkbox" ' + (rules.dropLowest > 0 ? 'checked ' : '') + 'onchange="mxHwToggleDrop(this.checked)"> إسقاط أدنى واجب (عند 3 واجبات فأكثر)</label></div></div>';
+    chapters().forEach(function (ch) {
+      h += '<div class="card" style="margin-top:12px"><div class="card-title" style="font-size:16px">' + esc(ch.name) + '</div>';
+      (ch.lessons || []).forEach(function (l) {
+        var list = lessonAssignments(ck, l.code);
+        h += '<div style="border-top:1px solid var(--border,#e2e8f0);padding:10px 0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">' + esc(l.code) + ' · ' + esc(l.title) + '</b><span class="sts-hint">' + list.length + ' واجب</span><button class="btn btn-primary btn-sm" onclick="mxHwOpenForm(\'' + esc(l.code) + '\')">+ واجب</button></div>';
+        list.forEach(function (a) {
+          var st = stats(ck, a);
+          h += '<div class="hw-card" style="margin-top:8px"><div class="hw-card-head"><div style="flex:1"><div class="hw-title">' + esc(a.title) + '</div><div class="hw-meta">' + (a.due ? '📅 التسليم ' + esc(a.due) + ' · ' : '') + 'أقصى ' + esc(a.maxGrade) + ' · مرصود ' + st.n + '/' + st.total + '</div></div>' +
+            '<button class="btn btn-ghost btn-sm" onclick="mxHwOpenGrades(\'' + esc(a.id) + '\')">رصد</button> ' +
+            '<button class="btn btn-ghost btn-sm" onclick="mxHwOpenForm(\'' + esc(l.code) + '\',\'' + esc(a.id) + '\')">تعديل</button></div></div>';
+        });
+        h += '</div>';
+      });
+      h += '</div>';
+    });
+    h += '<button class="btn btn-ghost" style="margin-top:12px" onclick="closeEmbeddedLessons()">← رجوع</button>';
+    return h;
+  }
+
+  function render() {
+    var l = document.getElementById('eduListView'), d = document.getElementById('lessonDetail');
+    if (l) l.style.display = 'none';
+    if (d) { d.style.display = 'block'; d.innerHTML = panel(); }
+  }
+  root.openEducationAssignments = render;
+  root.mxHwSetClass = function (ck) { viewClass = ck; render(); };
+  root.mxHwToggleDrop = function (on) {
+    if (!root.state.hwRules) root.state.hwRules = {};
+    root.state.hwRules.dropLowest = on ? 1 : 0;
+    root.save(); render();
+  };
+
+  function findLesson(code) {
+    var out = null;
+    chapters().forEach(function (ch) { (ch.lessons || []).forEach(function (l) { if (l.code === code) out = l; }); });
+    return out;
+  }
+
+  /* نموذج إضافة/تعديل */
+  root.mxHwOpenForm = function (code, aid) {
+    var ck = viewClass, a = null;
+    if (aid) a = root.getHomeworkAssignments(ck).filter(function (x) { return x.id === aid; })[0];
+    var les = findLesson(code);
+    var keys = classKeys();
+    var b = '<div class="field"><label>الدرس</label><div><b>' + esc(code) + ' · ' + esc(les ? les.title : '') + '</b></div></div>' +
+      '<div class="field"><label>عنوان الواجب</label><input id="mxHwTitle" class="form-input" value="' + esc(a ? a.title : '') + '"></div>' +
+      '<div class="field"><label>الدرجة العظمى</label><input id="mxHwMax" type="number" min="1" class="form-input" value="' + esc(a ? a.maxGrade : 10) + '"></div>' +
+      '<div class="field"><label>موعد التسليم</label><input id="mxHwDue" type="date" class="form-input" value="' + esc(a && a.due ? a.due : '') + '"></div>';
+    if (!a) {
+      b += '<div class="field"><label>الشعب</label><div>' + keys.map(function (k) {
+        return '<label style="display:inline-block;margin:4px 10px 4px 0"><input type="checkbox" class="mxHwCk" value="' + esc(k) + '" ' + (k === ck ? 'checked' : '') + '> ' + esc(classLabel(k)) + '</label>';
+      }).join('') + '</div></div>';
+    }
+    var f = '<button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>' +
+      (a ? '<button class="btn btn-ghost" onclick="mxHwDelete(\'' + esc(aid) + '\')">حذف</button>' : '') +
+      '<button class="btn btn-primary" onclick="mxHwSave(\'' + esc(code) + '\',' + (a ? '\'' + esc(aid) + '\'' : 'null') + ')">حفظ</button>';
+    root.openModal('📝 واجب الدرس', b, f);
+  };
+
+  root.mxHwSave = function (code, aid) {
+    var t = (document.getElementById('mxHwTitle').value || '').trim();
+    var max = Number(document.getElementById('mxHwMax').value);
+    var due = document.getElementById('mxHwDue').value || '';
+    if (!t) { root.toast('⚠️ أدخل عنوان الواجب'); return; }
+    if (!(max > 0)) { root.toast('⚠️ الدرجة العظمى يجب أن تكون أكبر من صفر'); return; }
+    if (aid) {
+      var a = root.getHomeworkAssignments(viewClass).filter(function (x) { return x.id === aid; })[0];
+      if (!a) return;
+      a.title = t; a.maxGrade = max; a.due = due; a.lesson = code;
+    } else {
+      var cks = Array.prototype.map.call(document.querySelectorAll('.mxHwCk:checked'), function (x) { return x.value; });
+      if (!cks.length) { root.toast('⚠️ اختر شعبة واحدة على الأقل'); return; }
+      var gid = root.uid();
+      cks.forEach(function (ck) {
+        root.getHomeworkAssignments(ck).push({
+          id: root.uid(), title: t, maxGrade: max, date: new Date().toISOString().slice(0, 10),
+          due: due, lesson: code, gid: gid, grades: {}
+        });
+      });
+    }
+    root.save(); root.closeModal(); render(); root.toast('✅ تم حفظ الواجب');
+  };
+
+  root.mxHwDelete = function (aid) {
+    var arr = root.getHomeworkAssignments(viewClass);
+    var a = arr.filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    if (Object.keys(a.grades || {}).length) { root.toast('⚠️ لا يمكن حذف واجب فيه درجات مرصودة. عدّله بدل حذفه'); return; }
+    if (!root.confirm('حذف هذا الواجب (لا توجد فيه درجات)؟')) return;
+    arr.splice(arr.indexOf(a), 1);
+    root.save(); root.closeModal(); render();
+  };
+
+  /* رصد الدرجات */
+  root.mxHwOpenGrades = function (aid) {
+    var ck = viewClass;
+    var a = root.getHomeworkAssignments(ck).filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    var students = (root.state.classes && root.state.classes[ck]) || [];
+    var b = '<div class="sts-hint">الدرجة العظمى ' + esc(a.maxGrade) + (a.due ? ' · التسليم ' + esc(a.due) : '') + '. اترك الخانة فارغة لعدم الرصد.</div>';
+    students.forEach(function (s, i) {
+      var g = a.grades && a.grades[s.id];
+      b += '<div class="gr-row"><div class="gr-name">' + (i + 1) + '. ' + esc(s.name) + '</div><input type="number" class="gr-input" min="0" max="' + esc(a.maxGrade) + '" placeholder="—" value="' + (g ? esc(g.value) : '') + '" onchange="mxHwSetGrade(\'' + esc(aid) + '\',\'' + esc(s.id) + '\',this)"></div>';
+    });
+    root.openModal('📝 ' + esc(a.title), b, '<button class="btn btn-primary" onclick="closeModal();mxHwSetClass(mxHwViewClass())">تم</button>', { large: true });
+  };
+  root.mxHwViewClass = function () { return viewClass; };
+  root.mxHwSetGrade = function (aid, stid, input) {
+    var a = root.getHomeworkAssignments(viewClass).filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    var v = input.value;
+    if (v === '' || v === null) { root.setHomeworkGrade(viewClass, aid, stid, null); return; }
+    v = Math.max(0, Math.min(Number(a.maxGrade) || 10, Number(v) || 0));
+    root.setHomeworkGrade(viewClass, aid, stid, v);
+    input.value = v; input.classList.add('saved');
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

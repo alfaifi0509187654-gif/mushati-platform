@@ -3671,7 +3671,7 @@ function on(){var s=state.studentSettings&&state.studentSettings.notify;return !
 function snap(){var out={};for(var ck in state.classes){var cg=(state.studentGrades||{})[ck]||{},ex=(state.exams||{})[ck]||{},fe=(state.finalExams||{})[ck]||{},beh=(state.behavior||{})[ck]||{};
  (state.classes[ck]||[]).forEach(function(s){if((s.status||'active')==='archived')return;var id=s.id;function put(k,cat,title,v,m,ts){if(v===undefined||v===null||v==='')return;out[id+'|'+k]={ck:ck,cat:cat,t:title,v:Number(v),m:m==null?null:Number(m),ts:ts||0};}
   ['participation','research','worksheets'].forEach(function(t){var g=cg[t]&&cg[t][id];if(g)put(t,t,LBL[t],g.value,10,g.ts);});
-  ((cg.homework&&cg.homework.assignments)||[]).forEach(function(a){var g=a.grades&&a.grades[id];if(g)put('hw:'+a.id,'homework',a.title||'واجب',g.value,a.maxGrade,g.ts);});
+  ((cg.homework&&cg.homework.assignments)||[]).forEach(function(a){var g=a.grades&&a.grades[id];if(g)put('hw:'+a.id,'homework',(a.lesson?'درس '+a.lesson+' · ':'')+(a.title||'واجب'),g.value,a.maxGrade,g.ts);});
   (ex.quizzes||[]).forEach(function(q){var g=q.grades&&q.grades[id];if(g)put('quiz:'+q.id,'quiz',q.title||'اختبار قصير',g.value,q.maxGrade,g.ts);});
   (ex.chapters||[]).forEach(function(c){var g=c.grades&&c.grades[id];if(g)put('ch:'+c.id,'chapter','اختبار '+(c.chapterName||'الباب'),g.value,c.maxGrade||5,g.ts);});
   if(fe[id])put('final','final','الاختبار النهائي',fe[id].value,fe[id].max||100,fe[id].ts);
@@ -5890,6 +5890,7 @@ window.cdInit=cdInit;
 <script src="mx-accessibility.js?v=20261110-1"></script>
 <script src="mx-ops-room.js?v=20261203-1"></script>
 <script src="mx-sync-health.js?v=20261205-1"></script>
+<script src="mx-lesson-homework.js?v=20261206-1"></script>
 <script src="mx-madrasati-sync.js?v=20261110-1"></script>
 <script src="mx-madrasati-review.js?v=20261110-1"></script>
 <!-- حقيبة الفصل 3D معطّلة مؤقتًا لإبقاء بطاقتي «أدوات الحصة» و«السبورة» المستقلتين. لإعادة تفعيلها أعد هذا السطر: <script type="module" src="class-bag/app.mjs?v=20261109-1"></script> -->
