@@ -33,7 +33,7 @@ console.log('homework calc: OK');
   const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   const STATE = { classes: { g12_s1_أ: [{ id: 's1', name: 'طالب تجريبي أ', code: '1001' }, { id: 's2', name: 'طالب تجريبي ب', code: '1002' }],
                               g12_s1_ب: [{ id: 's3', name: 'طالب تجريبي ج', code: '1003' }] },
-                  sections: { g12_s1_أ: [{ id: 's1' }, { id: 's2' }], g12_s1_ب: [{ id: 's3' }] }, studentGrades: {} };
+                  sections: { g12_s1: ['أ', 'ب'] }, studentGrades: {} };
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 900 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript((s) => { try { sessionStorage.setItem('mashati_auth', 't'); localStorage.setItem('mashati_v1', JSON.stringify(s)); } catch (e) {} }, STATE);

@@ -89,8 +89,9 @@
   var viewClass = null;
 
   function classKeys() {
+    /* مفاتيح الشعب الفعلية هي مفاتيح state.classes (مثل g12_s1_أ) لا state.sections */
     var s = root.state || {};
-    return Object.keys(s.sections || {}).filter(function (k) { return s.sections[k] && s.sections[k].length; });
+    return Object.keys(s.classes || {}).filter(function (k) { return /^.+_.+_.+/.test(k) && s.classes[k] && s.classes[k].length; });
   }
   function classLabel(ck) { var p = String(ck).split('_'); return 'شعبة ' + (p.slice(2).join('_') || ck); }
   function chapters() {
