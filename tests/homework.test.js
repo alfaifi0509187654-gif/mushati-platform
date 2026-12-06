@@ -83,6 +83,8 @@ console.log('homework calc: OK');
   assert.strictEqual(out.pct, 70, 'نسبة الواجبات'); assert.strictEqual(out.yearHw, 70); assert.strictEqual(out.weighted, 7);
   assert.strictEqual(out.stillThere, 1, 'الواجب المرصود يجب ألا يُحذف');
   assert.strictEqual(out.afterTmpDelete, 1, 'الواجب الفارغ يجب أن يُحذف');
+  // تقرير ولي الأمر داخل دالة مغلقة: نتحقق من وجود تصفية الواجبات المستقبلية في الكود
+  assert(require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('String(a.due)<=todayIso'), 'تصفية الواجبات المستقبلية غائبة عن تقرير الدرجات');
   assert(out.panelAfter.includes('حل أسئلة التركيز'), 'الواجب لا يظهر تحت درسه');
   const real = errs.filter(e => !/Fetch API/.test(e));
   assert.strictEqual(real.length, 0, 'أخطاء جافاسكربت: ' + real.join(' | '));
