@@ -9,4 +9,5 @@ node homework-online.test.js
 node homework-student.test.js
 node homework-insights.test.js
 node student-dashboard.test.js
+node year-work-accuracy.test.js
 echo "كل الاختبارات نجحت"
