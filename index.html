@@ -1513,7 +1513,7 @@ function getQuizGrade(ck,qid,stid){var q=getQuizzes(ck).filter(function(x){retur
 function getChapterExamGrade(ck,eid,stid){var c=getChapterExams(ck).filter(function(x){return x.id===eid;})[0];if(!c)return null;return c.grades[stid]||null;}
 function isYearWorkExamOpen(c){var o=c&&c.online;if(!o||!o.examId||o.archived||o.archiveStatus==='archived')return false;var st=o.startsAt?new Date(o.startsAt).getTime():0;return !st||st<=Date.now();}
 function getYearWorkExams(){return getChapterExams(stuOpenClass).filter(isYearWorkExamOpen).slice().sort(function(a,b){return Number(a.chapterIndex||0)-Number(b.chapterIndex||0);}).slice(0,4);}
-function getStudentTop3Average(stid){var exams=getYearWorkExams(),sum=0,submitted=0;exams.forEach(function(c){var max=Number(c.online&&c.online.yearworkMax)||Number(c.maxGrade)||5;if(max<=0)max=5;var g=getChapterExamGrade(stuOpenClass,c.id,stid),value=g&&g.value!=null?Number(g.value):0;if(!isFinite(value)||value<0)value=0;var pct=Math.max(0,Math.min(100,Math.round((value/max)*100)));sum+=pct;if(g&&g.value!=null)submitted++;});var avg=exams.length?Math.round(sum/exams.length):null;return{avg:avg,totalCount:exams.length,submittedCount:submitted,missingCount:Math.max(0,exams.length-submitted),examCount:exams.length};}
+function getStudentTop3Average(stid){var exams=getYearWorkExams(),sum=0,submitted=0;exams.forEach(function(c){var max=Number(c.online&&c.online.yearworkMax)||Number(c.maxGrade)||5;if(max<=0)max=5;var g=getChapterExamGrade(stuOpenClass,c.id,stid);if(!g||g.value==null||!isFinite(Number(g.value)))return;var value=Math.max(0,Number(g.value));var pct=Math.max(0,Math.min(100,Math.round((value/max)*100)));sum+=pct;submitted++;});var avg=submitted?Math.round(sum/submitted):null;return{avg:avg,totalCount:exams.length,submittedCount:submitted,missingCount:Math.max(0,exams.length-submitted),examCount:exams.length};}
 function renderExamsTab(){var students=getStuStudents();if(!students.length)return '<div class="card"><div class="empty"><h4>لا يوجد</h4></div></div>';if(examOpenQuiz)return renderQuizGrades(examOpenQuiz);if(examOpenChapter)return renderChapterExamGrades(examOpenChapter);var quizzes=getQuizzes(stuOpenClass);var chapters=getChapterExams(stuOpenClass);var h='<div class="tab-actions"><div class="tab-actions-info">📊 <b>الاختبارات</b></div><div class="tab-actions-btns"><button class="btn btn-primary btn-sm" onclick="openAddQuiz()">+ قصير</button></div></div>';h+='<div class="exam-section"><div class="exam-section-title chapters">🏆 <b>اختبارات الأبواب</b></div>';chapters.forEach(function(c){h+='<div class="exam-card" onclick="openChapterExamGrades(\''+c.id+'\')"><div class="exam-card-head"><div><div class="exam-title"><span class="exam-type-pill chapter">باب '+(c.chapterIndex+1)+'</span>'+esc(c.chapterName)+'</div></div></div></div>';});h+='</div>';h+='<div class="exam-section"><div class="exam-section-title quizzes">📝 <b>اختبارات قصيرة</b> — '+quizzes.length+'</div>';quizzes.slice().reverse().forEach(function(q){h+='<div class="exam-card quiz" onclick="openQuizGrades(\''+q.id+'\')"><div class="exam-card-head"><div><div class="exam-title"><span class="exam-type-pill quiz">قصير</span>'+esc(q.title)+'</div></div></div></div>';});h+='</div>';return h;}
 function renderQuizGrades(qid){var q=getQuizzes(stuOpenClass).filter(function(x){return x.id===qid;})[0];if(!q){examOpenQuiz=null;return renderExamsTab();}var students=getStuStudents();var h='<div class="tab-actions"><div class="tab-actions-info"><button class="btn btn-ghost btn-sm" onclick="examOpenQuiz=null;switchStuTab(\'exams\')" style="margin-left:6px">← رجوع</button> 📝 <b>'+esc(q.title)+'</b></div></div>';students.forEach(function(st,i){var g=getQuizGrade(stuOpenClass,qid,st.id);var val=g?g.value:'';h+='<div class="gr-row"><div class="gr-name">'+(i+1)+'. '+esc(st.name)+'</div><input type="number" class="gr-input" value="'+val+'" min="0" max="'+q.maxGrade+'" onchange="grSaveQuiz(this,\''+esc(st.id)+'\',\''+qid+'\','+q.maxGrade+')"></div>';});return h;}
 function renderChapterExamGrades(eid){var c=getChapterExams(stuOpenClass).filter(function(x){return x.id===eid;})[0];if(!c){examOpenChapter=null;return renderExamsTab();}var students=getStuStudents();var h='<div class="tab-actions"><div class="tab-actions-info"><button class="btn btn-ghost btn-sm" onclick="examOpenChapter=null;switchStuTab(\'exams\')" style="margin-left:6px">← رجوع</button> 🏆 <b>'+esc(c.chapterName)+'</b></div></div>';students.forEach(function(st,i){var g=getChapterExamGrade(stuOpenClass,eid,st.id);var val=g?g.value:'';h+='<div class="gr-row"><div class="gr-name">'+(i+1)+'. '+esc(st.name)+'</div><input type="number" class="gr-input" value="'+val+'" min="0" max="5" step="0.5" onchange="grSaveChapterExam(this,\''+esc(st.id)+'\',\''+eid+'\',5)"><span class="gr-max">/ 5</span></div>';});return h;}
@@ -1657,7 +1657,7 @@ function calcHomeworkScore(stid){var arr=getHomeworkAssignments(stuOpenClass);if
 function calcExamsScore(stid){var t3=getStudentTop3Average(stid);return{value:t3.avg,max:100,count:t3.totalCount,submittedCount:t3.submittedCount,missingCount:t3.missingCount,percent:t3.avg};}
 function gradeInfo(pct){if(pct>=90)return{label:'ممتاز',cls:'excellent'};if(pct>=80)return{label:'جيد جداً',cls:'verygood'};if(pct>=70)return{label:'جيد',cls:'good'};if(pct>=60)return{label:'مقبول',cls:'pass'};return{label:'ضعيف',cls:'fail'};}
 function calcStudentYearWork(stid){var w=state.yearWorkWeights;var part=calcSimpleScore(stid,'participation');var hw=calcHomeworkScore(stid);var ex=calcExamsScore(stid);var rs=calcSimpleScore(stid,'research');var ws=calcSimpleScore(stid,'worksheets');var act=calcActivityFromBehavior(stid);var fe=getFinalExamScore(stid);function weighted(percent,weight){if(percent===null||percent===undefined)return 0;return(percent*weight)/100;}var yearWorkMax=w.participation+w.homework+w.research+w.exams+w.activity+w.worksheets;var yearWorkScore=weighted(part.percent,w.participation)+weighted(hw.percent,w.homework)+weighted(ex.percent,w.exams)+weighted(rs.percent,w.research)+weighted(ws.percent,w.worksheets)+weighted(act.percent,w.activity);var finalMax=w.finalExam;var finalScore=weighted(fe.percent,w.finalExam);var totalMax=yearWorkMax+finalMax;var totalScore=yearWorkScore+finalScore;var percent=totalMax>0?Math.round((totalScore/totalMax)*100):0;return{participation:part,homework:hw,exams:ex,research:rs,worksheets:ws,activity:act,finalExam:fe,yearWorkScore:Math.round(yearWorkScore*10)/10,yearWorkMax:yearWorkMax,yearWorkPercent:yearWorkMax>0?Math.round((yearWorkScore/yearWorkMax)*100):0,finalScore:Math.round(finalScore*10)/10,finalMax:finalMax,finalPercent:fe.percent,total:Math.round(totalScore*10)/10,percent:percent,grade:gradeInfo(percent)};}
-function renderYearWorkTab(){var students=getStuStudents();if(ywFinalExamOpen)return renderFinalExamEntry();if(ywOpenStudent){var stu=students.filter(function(x){return x.id===ywOpenStudent;})[0];if(!stu){ywOpenStudent=null;return renderYearWorkTab();}return renderYearWorkStudentDetail(stu);}var rows=students.map(function(st){return{student:st,yw:calcStudentYearWork(st.id)};});rows.sort(function(a,b){return b.yw.percent-a.yw.percent;});var h='<div style="background:linear-gradient(120deg,#fbbf24,#f59e0b);border-radius:16px;padding:22px;color:#fff;margin-bottom:16px"><div style="font-size:20px;font-weight:800">🏆 أعمال السنة والاختبار النهائي</div><div style="font-size:13px;opacity:.95;font-weight:700">أعمال السنة: 60 · النهائي: 40</div></div>';h+='<div class="tab-actions"><div class="tab-actions-info">👥 '+rows.length+' طالب</div>';h+='<div class="tab-actions-btns"><button class="btn btn-primary btn-sm" onclick="ywFinalExamOpen=true;switchStuTab(\'yearwork\')">📝 رصد النهائي</button></div></div>';h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0"><thead><tr style="background:#0f172a;color:#fff"><th style="padding:11px">الطالب</th><th style="padding:11px">أعمال السنة</th><th style="padding:11px">النهائي</th><th style="padding:11px">المجموع</th><th style="padding:11px">التقدير</th></tr></thead><tbody>';rows.forEach(function(r,idx){var yw=r.yw;var stu=r.student;h+='<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:10px;text-align:right;font-weight:800">'+(idx===0?'🥇 ':'')+esc(stu.name)+'</td>';h+='<td style="padding:10px;text-align:center;background:#faf5ff;font-size:15px;font-weight:800;color:#7c3aed">'+yw.yearWorkPercent+'%</td>';h+='<td style="padding:10px;text-align:center;background:#eff6ff;font-size:15px;font-weight:800;color:#0891b2">'+(yw.finalPercent===null?'—':yw.finalPercent+'%')+'</td>';h+='<td style="padding:10px;text-align:center;background:#ecfdf5;font-size:16px;font-weight:800;color:#0f766e">'+yw.percent+'%</td>';h+='<td style="padding:10px;text-align:center"><span style="padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;background:'+(yw.percent>=90?'#dcfce7':yw.percent>=80?'#ccfbf1':yw.percent>=70?'#dbeafe':yw.percent>=60?'#fef3c7':'#fee2e2')+'">'+yw.grade.label+'</span></td></tr>';});h+='</tbody></table></div>';return h;}
+function renderYearWorkTab(){var students=getStuStudents();if(ywFinalExamOpen)return renderFinalExamEntry();if(ywOpenStudent){var stu=students.filter(function(x){return x.id===ywOpenStudent;})[0];if(!stu){ywOpenStudent=null;return renderYearWorkTab();}return renderYearWorkStudentDetail(stu);}var rows=students.map(function(st){return{student:st,yw:calcStudentYearWork(st.id)};});rows.sort(function(a,b){return (b.yw.total-a.yw.total)||String(a.student.name).localeCompare(String(b.student.name),'ar');});var h='<div style="background:linear-gradient(120deg,#fbbf24,#f59e0b);border-radius:16px;padding:22px;color:#fff;margin-bottom:16px"><div style="font-size:20px;font-weight:800">🏆 أعمال السنة والاختبار النهائي</div><div style="font-size:13px;opacity:.95;font-weight:700">أعمال السنة: 60 · النهائي: 40</div></div>';h+='<div class="tab-actions"><div class="tab-actions-info">👥 '+rows.length+' طالب</div>';h+='<div class="tab-actions-btns"><button class="btn btn-primary btn-sm" onclick="ywFinalExamOpen=true;switchStuTab(\'yearwork\')">📝 رصد النهائي</button></div></div>';h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0"><thead><tr style="background:#0f172a;color:#fff"><th style="padding:11px">الطالب</th><th style="padding:11px">أعمال السنة</th><th style="padding:11px">النهائي</th><th style="padding:11px">المجموع</th><th style="padding:11px">التقدير</th></tr></thead><tbody>';rows.forEach(function(r,idx){var yw=r.yw;var stu=r.student;h+='<tr style="border-bottom:1px solid #f1f5f9"><td style="padding:10px;text-align:right;font-weight:800">'+(idx===0?'🥇 ':'')+esc(stu.name)+'</td>';h+='<td style="padding:10px;text-align:center;background:#faf5ff;font-size:15px;font-weight:800;color:#7c3aed">'+yw.yearWorkPercent+'%</td>';h+='<td style="padding:10px;text-align:center;background:#eff6ff;font-size:15px;font-weight:800;color:#0891b2">'+(yw.finalPercent===null?'—':yw.finalPercent+'%')+'</td>';h+='<td style="padding:10px;text-align:center;background:#ecfdf5;font-size:16px;font-weight:800;color:#0f766e">'+yw.percent+'%</td>';h+='<td style="padding:10px;text-align:center"><span style="padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;background:'+(yw.percent>=90?'#dcfce7':yw.percent>=80?'#ccfbf1':yw.percent>=70?'#dbeafe':yw.percent>=60?'#fef3c7':'#fee2e2')+'">'+yw.grade.label+'</span></td></tr>';});h+='</tbody></table></div>';return h;}
 function renderFinalExamEntry(){var students=getStuStudents();var h='<div class="tab-actions"><div class="tab-actions-info"><button class="btn btn-ghost btn-sm" onclick="ywFinalExamOpen=false;switchStuTab(\'yearwork\')" style="margin-left:6px">← رجوع</button> 🏁 رصد النهائي</div>';h+='<div class="tab-actions-btns"><button class="btn btn-ghost btn-sm" onclick="feFillAll(100)">🎯 الكل 100</button><button class="btn btn-ghost btn-sm" onclick="feClearAll()">🗑</button></div></div>';students.forEach(function(st,i){var rec=state.finalExams[stuOpenClass]?state.finalExams[stuOpenClass][st.id]:null;var val=rec?rec.value:'';h+='<div class="gr-row"><div class="gr-name">'+(i+1)+'. '+esc(st.name)+'</div><input type="number" class="gr-input" style="width:90px" value="'+val+'" min="0" max="100" onchange="feSave(this,\''+esc(st.id)+'\')"><span class="gr-max">/ 100</span></div>';});return h;}
 function feSave(input,stid){var v=input.value;if(v===''||v===null){setFinalExamGrade(stid,null,100);return;}v=Math.max(0,Math.min(100,Number(v)||0));setFinalExamGrade(stid,v,100);input.value=v;input.classList.add('saved');setTimeout(function(){input.classList.remove('saved');},900);}
 window.feSave=feSave;
@@ -4780,7 +4780,7 @@ window.cdCloseModal = cdCloseModal;
 
 function cdCalcAttendance(){var students=CD.students;var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att||!students.length)return 0;var sessions=Object.keys(att).filter(function(sid){return sid.indexOf('_')!==0;});if(!sessions.length)return 0;var present=0,total=students.length*sessions.length;students.forEach(function(st){sessions.forEach(function(sid){var rec=att[sid]&&att[sid][st.id];if(rec&&(rec.status==='present'||rec.autoRemote))present++;else if(rec&&rec.status==='late')present+=0.5;});});return total>0?Math.round((present/total)*100):0;}
 function cdCalcBehavior(){var beh=CD.state&&CD.state.behavior&&CD.state.behavior[CD.classKey];if(!beh)return null;var pos=0,neg=0;Object.keys(beh).forEach(function(sid){Object.keys(beh[sid]||{}).forEach(function(stid){(beh[sid][stid]||[]).forEach(function(x){if(x.delta>0)pos++;else if(x.delta<0)neg++;});});});var total=pos+neg;if(total===0)return null;return Math.round((pos/total)*100);}
-function cdCalcLevel(){if(!CD.students.length)return 0;var total=0;CD.students.forEach(function(st){total+=cdCalcStudentYearWork(st.id).percent||0;});return Math.round(total/CD.students.length);}
+function cdCalcLevel(){if(!CD.students.length)return 0;var total=0;CD.students.forEach(function(st){total+=cdCalcStudentYearWork(st.id).shownPercent||0;});return Math.round(total/CD.students.length);}
 function cdCalcFinalScore(stid){var rec=CD.state&&CD.state.finalExams&&CD.state.finalExams[CD.classKey]&&CD.state.finalExams[CD.classKey][stid];if(!rec)return{value:null,percent:null};return{value:rec.value,percent:Math.round((rec.value/(rec.max||100))*100)};}
 function cdGetSimpleGrade(type,stid){try{var cg=CD.state&&CD.state.studentGrades&&CD.state.studentGrades[CD.classKey];if(!cg||!cg[type])return null;return cg[type][stid]||null;}catch(e){return null;}}
 function cdCalcHomeworkScore(stid){var cg=CD.state&&CD.state.studentGrades&&CD.state.studentGrades[CD.classKey];var arr=(cg&&cg.homework&&cg.homework.assignments)||[];if(!arr.length)return{percent:null};var total=0,maxT=0;arr.forEach(function(a){var g=a.grades&&a.grades[stid];if(g)total+=g.value;maxT+=a.maxGrade||0;});return{percent:maxT>0?Math.round((total/maxT)*100):null};}
@@ -4796,8 +4796,9 @@ function cdSyncExamGradesLive(classKey){
     var cg=CD.state.studentGrades[classKey];
     cg.examsTotal={};
     (r.items||[]).forEach(function(x){
+      if(x.value===null||x.value===undefined||x.value==='')return;
       var v=Number(x.value);
-      if(!isFinite(v))v=0;
+      if(!isFinite(v))return;
       var rec={value:Math.max(0,Math.min(15,Math.round(v*100)/100)),max:15,at:new Date().toISOString(),source:'supabase'};
       cg.examsTotal[x.student_id]=rec;
       (CD.students||[]).forEach(function(st){if(st.id===x.student_id||st.studentId===x.student_id||st.student_id===x.student_id){cg.examsTotal[st.id]=rec;if(st.studentId)cg.examsTotal[st.studentId]=rec;}});
@@ -4813,8 +4814,8 @@ window.cdSyncExamGradesLive=cdSyncExamGradesLive;
 function cdCalcExamsScore(stid){
   var cgStudent = CD.state && CD.state.studentGrades && CD.state.studentGrades[CD.classKey];
   var rec = cgStudent && cgStudent.examsTotal && cgStudent.examsTotal[stid];
-  if(rec && rec.value != null){var v=Number(rec.value);if(isFinite(v)&&v>=0)return {percent:Math.min(100,Math.round((v/15)*100))};}
-  return {percent:null};
+  if(rec && rec.value != null){var v=Number(rec.value);if(isFinite(v)&&v>=0){var pts=Math.min(15,v);return {percent:Math.min(100,Math.round((pts/15)*100)),points:pts,ratio:pts/15};}}
+  return {percent:null,points:null,ratio:null};
 }
 window.cdCalcExamsScore = cdCalcExamsScore;
 
@@ -4822,17 +4823,18 @@ function cdCalcStudentYearWork(stid){
   var w=(CD.state&&CD.state.yearWorkWeights)||{participation:10,homework:10,research:10,exams:15,activity:5,worksheets:10,finalExam:40};
   function wd(pct,weight){if(pct===null||pct===undefined)return 0;return(pct*(weight||0))/100;}
   var part=cdGetSimpleGrade('participation',stid),research=cdGetSimpleGrade('research',stid),worksheets=cdGetSimpleGrade('worksheets',stid),activity=cdGetSimpleGrade('activity',stid);
-  var partPct=part?Math.round((part.value/10)*100):null,resPct=research?Math.round((research.value/10)*100):null,wsPct=worksheets?Math.round((worksheets.value/10)*100):null;
-  var actPct=activity?Math.min(100,Math.round((Math.min(5,Math.max(0,Number(activity.value)||0))/5)*100)):null;
+  var partPct=part?Math.min(100,(Number(part.value)||0)/10*100):null,resPct=research?Math.min(100,(Number(research.value)||0)/10*100):null,wsPct=worksheets?Math.min(100,(Number(worksheets.value)||0)/10*100):null;
+  var actPct=activity?Math.min(100,(Math.min(5,Math.max(0,Number(activity.value)||0))/5)*100):null;
   var hw=cdCalcHomeworkScore(stid),ex=cdCalcExamsScore(stid);
+  var hwPct=hw.ratio!=null?hw.ratio*100:hw.percent,exPct=ex.ratio!=null?ex.ratio*100:ex.percent;
   var ywMax=(w.participation||0)+(w.homework||0)+(w.research||0)+(w.exams||0)+(w.activity||0)+(w.worksheets||0);
-  var ywScore=wd(partPct,w.participation)+wd(hw.percent,w.homework)+wd(ex.percent,w.exams)+wd(resPct,w.research)+wd(wsPct,w.worksheets)+wd(actPct,w.activity);
+  var ywScore=wd(partPct,w.participation)+wd(hwPct,w.homework)+wd(exPct,w.exams)+wd(resPct,w.research)+wd(wsPct,w.worksheets)+wd(actPct,w.activity);
   var ywPct=ywMax>0?Math.round((ywScore/ywMax)*100):0;
   var fe=cdCalcFinalScore(stid);var finalMax=w.finalExam||40;var finalScore=wd(fe.percent,finalMax);
   var totalMax=ywMax+finalMax;var totalScore=ywScore+finalScore;var totalPct=totalMax>0?Math.round((totalScore/totalMax)*100):0;
   var grade='—';
   if(totalPct>=90)grade='ممتاز';else if(totalPct>=80)grade='جيد جداً';else if(totalPct>=70)grade='جيد';else if(totalPct>=60)grade='مقبول';else if(totalPct>0)grade='ضعيف';
-  return{yearWorkPercent:ywPct,finalPercent:fe.percent,percent:totalPct,grade:grade};
+  return{yearWorkPercent:ywPct,ywScore:ywScore,ywPoints:Math.round(ywScore*100)/100,ywMax:ywMax,finalPercent:fe.percent,percent:totalPct,shownPercent:fe.percent==null?ywPct:totalPct,examTaken:ex.points!=null,grade:grade};
 }
 function cdCalcStudentAttendance(stid){var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att)return 0;var sessions=Object.keys(att).filter(function(sid){return sid.indexOf('_')!==0;});if(!sessions.length)return 0;var present=0; sessions.forEach(function(sid){var rec=att[sid]&&att[sid][stid];if(rec&&(rec.status==='present'||rec.autoRemote))present++;else if(rec&&rec.status==='late')present+=0.5;});return Math.round((present/sessions.length)*100);}
 function cdBehaviorSummary(){var beh=CD.state&&CD.state.behavior&&CD.state.behavior[CD.classKey];if(!beh)return{pos:0,neg:0,total:0,sessions:0};var pos=0,neg=0;Object.keys(beh).forEach(function(sid){Object.keys(beh[sid]||{}).forEach(function(stid){(beh[sid][stid]||[]).forEach(function(x){if(x.delta>0)pos++;else if(x.delta<0)neg++;});});});return{pos:pos,neg:neg,total:pos+neg,sessions:Object.keys(beh).length};}
@@ -4874,7 +4876,7 @@ function cdRenderStudentsTab(){
   CD.students.forEach(function(st,i){var yw=cdCalcStudentYearWork(st.id),att=cdCalcStudentAttendance(st.id);
     h+='<div class="cd-row" onclick="cdOpenStudent(\''+cdEsc(st.id)+'\')"><div class="num">'+(i+1)+'</div>';
     h+='<div class="info"><div class="name">'+cdEsc(st.name)+'</div><div class="meta">'+cdEsc(st.studentId||'—')+' · حضور '+att+'%</div></div>';
-    h+='<div class="score'+(yw.percent>=80?' high':yw.percent>=60?' mid':' low')+'">'+(yw.percent||0)+'%</div></div>';});
+    var shown=yw.shownPercent||0;h+='<div class="score'+(shown>=80?' high':shown>=60?' mid':' low')+'" title="'+(yw.finalPercent==null?'نسبة أعمال السنة (من '+yw.ywMax+')':'المجموع مع النهائي')+'">'+shown+'%</div></div>';});
   body.innerHTML=h;
 }
 
@@ -4889,9 +4891,10 @@ function cdRenderYearWorkTab(){
     return;
   }
   var rows = CD.students.map(function(st){ return {st:st, yw:cdCalcStudentYearWork(st.id)}; });
-  rows.sort(function(a,b){ return b.yw.percent - a.yw.percent; });
+  rows.sort(function(a,b){ return (b.yw.ywPoints - a.yw.ywPoints) || String(a.st.name).localeCompare(String(b.st.name),'ar'); });
+  rows.forEach(function(r,i){ r.rank = (i>0 && rows[i-1].yw.ywPoints===r.yw.ywPoints) ? rows[i-1].rank : i+1; });
   var sumPct = 0;
-  rows.forEach(function(r){ sumPct += r.yw.percent; });
+  rows.forEach(function(r){ sumPct += r.yw.yearWorkPercent; });
   var avg = rows.length ? Math.round(sumPct / rows.length) : 0;
   var h = filter;
   h += '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:11px;padding:12px 14px;margin-bottom:12px">';
@@ -4920,21 +4923,21 @@ function cdRenderYearWorkTab(){
   h += '</tr></thead><tbody>';
   rows.forEach(function(r,i){
     var st = r.st; var yw = r.yw;
-    var totalFrom60 = Math.round((yw.yearWorkPercent || 0) * 0.6 * 10) / 10;
+    var totalFrom60 = yw.ywPoints;
     var totalColor = yw.yearWorkPercent >= 80 ? '#16a34a' : (yw.yearWorkPercent >= 60 ? '#d97706' : '#dc2626');
     h += '<tr style="border-bottom:1px solid #f0f1f4">';
-    h += '<td style="padding:9px 4px;text-align:center;color:#9ca3af;font-family:monospace;font-weight:700">'+(i+1)+'</td>';
+    h += '<td style="padding:9px 4px;text-align:center;color:#9ca3af;font-family:monospace;font-weight:700">'+r.rank+'</td>';
     h += '<td style="padding:9px 6px;cursor:pointer" onclick="cdOpenStudent(\''+cdEsc(st.id)+'\')"><div style="font-weight:700;color:#1a1d23;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px">'+cdEsc(st.name)+'</div><div style="font-size:9px;color:#9ca3af;font-family:monospace;margin-top:1px">'+cdEsc(st.studentId||'—')+'</div></td>';
     var cells = [
       {key:'participation', max:10, val:cdGetSimpleGrade('participation',st.id)},
       {key:'research', max:10, val:cdGetSimpleGrade('research',st.id)},
       {key:'worksheets', max:10, val:cdGetSimpleGrade('worksheets',st.id)},
-      {key:'homework', max:10, val:cdCalcHomeworkScore(st.id).percent},
-      {key:'exams', max:15, val:cdCalcExamsScore(st.id).percent},
+      {key:'homework', max:10, val:(function(h){return h.ratio!=null?h.ratio*100:h.percent;})(cdCalcHomeworkScore(st.id))},
+      {key:'exams', max:15, val:(function(e){return e.ratio!=null?e.ratio*100:e.percent;})(cdCalcExamsScore(st.id))},
       {key:'activity', max:5, val:cdGetSimpleGrade('activity',st.id)}
     ];
     cells.forEach(function(c){
-      var displayVal = '—';
+      var displayVal = c.key === 'exams' ? 'لم يختبر' : '—';
       var hasData = false;
       var isMulti = (c.key === 'homework' || c.key === 'exams');
       if(isMulti){

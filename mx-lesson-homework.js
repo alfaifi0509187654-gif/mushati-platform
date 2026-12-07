@@ -161,7 +161,7 @@
     var arr = (cg && cg.homework && cg.homework.assignments) || [];
     if (!arr.length) return { percent: null };
     var r = calc(arr, stid, rulesOpts());
-    return { percent: r.percent };
+    return { percent: r.percent, ratio: r.ratio == null ? null : r.ratio };
   };
 
   /* ===== واجهة المنهج: أيقونة الواجبات ===== */
