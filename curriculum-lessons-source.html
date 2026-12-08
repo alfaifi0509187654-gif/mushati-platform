@@ -6928,6 +6928,26 @@ footer.credit{
 .sort-opts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);}
 .sort-card .why{margin-top:10px;font-size:1.02rem;color:var(--ink-soft);display:none;}
 .sort-card.answered .why{display:block;}
+
+/* ============ رسوم متحركة ============ */
+.viz svg{display:block;width:100%;height:auto;min-width:520px;direction:ltr;}
+.corr-status{margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:700;font-size:1.1rem;border:1px solid var(--line);}
+.corr-status.bad{background:var(--bad-soft);color:var(--bad);border-color:var(--bad);}
+.corr-status.good{background:var(--good-soft);color:var(--good);border-color:var(--good);}
+.level-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:1.05rem;}
+.level-bar{flex:1;height:16px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;direction:ltr;}
+.level-bar i{display:block;height:100%;width:100%;background:var(--good);transition:width 2.6s linear,background .4s;}
+.plate-box{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;}
+.plate-lbl{display:flex;align-items:center;gap:12px;margin-top:8px;font-weight:600;}
+.plate-lbl input{flex:1;}
+.pulse{animation:pulseG 1.2s ease-in-out infinite;}
+@keyframes pulseG{0%,100%{opacity:1}50%{opacity:.55}}
+.rustspot{animation:rustIn 1.6s ease-out forwards;opacity:0;}
+@keyframes rustIn{from{opacity:0;transform:scale(.2)}to{opacity:.95;transform:scale(1)}}
+.rustspot{transform-box:fill-box;transform-origin:center;}
+.wob{animation:wob 2.2s ease-in-out infinite;}
+@keyframes wob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion: reduce){.pulse,.rustspot,.wob{animation:none !important;opacity:1;}}
 </style>
 <div class="app" dir="rtl" lang="ar">
   <div class="topbar">
@@ -6982,6 +7002,7 @@ footer.credit{
             <button class="pick" data-k="alk">2 · البطارية القلوية</button>
             <button class="pick" data-k="ag">3 · بطارية الفضة</button>
           </div>
+          <div class="diagram-wrap"><div id="primViz"></div></div>
           <div class="battery-card" id="primCard"></div>
         </article>
 
@@ -6994,36 +7015,20 @@ footer.credit{
             <button class="pick" data-k="pb">2 · المركم الرصاصي</button>
             <button class="pick" data-k="li">3 · الليثيوم</button>
           </div>
+          <div class="diagram-wrap"><div id="secViz"></div></div>
           <div class="battery-card" id="secCard"></div>
         </article>
 
         <article class="slide" data-title="تفريغ وشحن المركم">
           <div class="slide-kicker">④ جرّب بنفسك</div>
           <h2>المركم الرصاصي: تفريغ وشحن</h2>
-          <p class="lead">بدّل بين الوضعين وراقب اتجاه الإلكترونات في السلك.</p>
+          <p class="lead">بدّل بين الوضعين وراقب الإلكترونات والأيونات ومستوى الشحن.</p>
           <div class="mode-row">
             <button class="mode on" data-mode="dis">🔋 تفريغ (يشغّل جهازًا)</button>
             <button class="mode" data-mode="chg">⚡ شحن (مصدر خارجي)</button>
           </div>
-          <div class="diagram-wrap">
-            <svg viewBox="0 0 600 300" role="img" aria-label="مخطط المركم الرصاصي">
-              <defs>
-                <marker id="bArr" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--spark)"/></marker>
-              </defs>
-              <rect x="120" y="150" width="360" height="120" rx="10" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2"/>
-              <text x="300" y="262" text-anchor="middle" font-size="14" fill="var(--cathode)">H₂SO₄ مخفف</text>
-              <rect x="190" y="90" width="34" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2"/>
-              <text x="207" y="80" text-anchor="middle" font-size="13" fill="var(--anode)">Pb</text>
-              <rect x="376" y="90" width="34" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2"/>
-              <text x="393" y="80" text-anchor="middle" font-size="13" fill="var(--cathode)">PbO₂</text>
-              <path d="M207 90 V40 H393 V90" fill="none" stroke="var(--ink-soft)" stroke-width="3"/>
-              <g id="devDis"><circle cx="300" cy="40" r="17" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2.5"/><path d="M293 47l7-14 7 14" fill="none" stroke="var(--spark)" stroke-width="2"/></g>
-              <g id="devChg" style="display:none"><rect x="272" y="26" width="56" height="28" rx="6" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/><text x="300" y="45" text-anchor="middle" font-size="13" fill="var(--good)">+ −</text></g>
-              <g id="eFlowDis"><line x1="230" y1="28" x2="268" y2="28" stroke="var(--spark)" stroke-width="3" marker-end="url(#bArr)"/><line x1="332" y1="28" x2="370" y2="28" stroke="var(--spark)" stroke-width="3" marker-end="url(#bArr)"/></g>
-              <g id="eFlowChg" style="display:none"><line x1="370" y1="28" x2="332" y2="28" stroke="var(--good)" stroke-width="3" marker-end="url(#bArr)"/><line x1="268" y1="28" x2="230" y2="28" stroke="var(--good)" stroke-width="3" marker-end="url(#bArr)"/></g>
-              <text x="300" y="14" text-anchor="middle" font-size="12" fill="var(--ink-soft)" id="eLabel">الإلكترونات: من الرصاص عبر السلك إلى PbO₂</text>
-            </svg>
-          </div>
+          <div class="diagram-wrap"><div id="pbViz"></div></div>
+          <div class="level-row"><span>مستوى الشحن</span><div class="level-bar"><i id="lvlFill"></i></div><span id="lvlTxt">100%</span></div>
           <div class="diagram-caption" id="pbCaption"></div>
         </article>
 
@@ -7031,6 +7036,7 @@ footer.credit{
           <div class="slide-kicker">⑤ خلايا الوقود</div>
           <h2>خلايا الوقود</h2>
           <p class="lead">خلية جلفانية تنتج طاقة كهربائية من تأكسد الوقود، وتُزوَّد بالوقود باستمرار من مصدر خارجي.</p>
+          <div class="diagram-wrap"><div id="fuelViz"></div></div>
           <ul class="term-list">
             <li><b>المحلول الموصل</b><span>محلول قلوي من هيدروكسيد البوتاسيوم.</span></li>
             <li><b>الاستعمال</b><span>في سفن الفضاء لتزويدها بالماء والكهرباء.</span></li>
@@ -7046,6 +7052,8 @@ footer.credit{
             <button class="pick" data-k="galv">2 · الجلفنة</button>
             <button class="pick" data-k="sac">3 · فلز أنشط</button>
           </div>
+          <div class="diagram-wrap"><div id="corViz"></div></div>
+          <div class="corr-status" id="corStatus"></div>
           <div class="battery-card" id="corCard"></div>
         </article>
 
@@ -7056,6 +7064,8 @@ footer.credit{
           <ul class="term-list">
             <li><b>خلية التحليل الكهربائي</b><span>خلية كهروكيميائية يحدث فيها تحليل كهربائي.</span></li>
           </ul>
+          <div class="mode-row"><button class="mode on" data-cmp="gal">🔋 خلية جلفانية</button><button class="mode" data-cmp="ele">⚡ خلية تحليل</button></div>
+          <div class="diagram-wrap"><div id="cmpViz"></div></div>
           <div class="compare-row">
             <div class="def-card cathode">
               <h3>🔋 الخلية الجلفانية</h3>
@@ -7076,6 +7086,7 @@ footer.credit{
           <h2>تطبيقات التحليل الكهربائي</h2>
           <div class="app-grid" id="appGrid"></div>
           <div class="diagram-caption" id="appCaption"><h4>اضغط على أي تطبيق</h4><p>لترى ما الذي يُنتَج به.</p></div>
+          <div class="plate-box"><div class="note-title">🥄 جرّب الطلاء بالكهرباء</div><div id="plateViz"></div><label class="plate-lbl">مدة التيار <input type="range" id="plateRange" min="0" max="100" value="0"></label><div class="diagram-caption" id="plateCap"><p>حرّك المؤشر لترى طبقة الفلز تغلف الجسم.</p></div></div>
           <div class="note-box"><div class="note-title">♻️ ملاحظة</div>
             <div style="font-size:1.1rem">يُعاد تدوير الألومنيوم؛ لأن إنتاجه من الخام يتطلب كمية هائلة من الكهرباء.</div>
           </div>
@@ -7084,22 +7095,9 @@ footer.credit{
         <article class="slide" data-title="خلية داون">
           <div class="slide-kicker">⑨ جرّب بنفسك</div>
           <h2>خلية داون: تحليل مصهور NaCl</h2>
-          <p class="lead">اضغط على القطبين والمصهور لترى ما يحدث عند كل منها.</p>
-          <div class="diagram-wrap">
-            <svg viewBox="0 0 600 300" role="img" aria-label="خلية داون">
-              <rect x="150" y="140" width="300" height="130" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2" class="hot" data-k="melt" tabindex="0"/>
-              <text x="300" y="255" text-anchor="middle" font-size="14" fill="var(--spark)" pointer-events="none">NaCl مصهور</text>
-              <g class="hot" data-k="cat" tabindex="0"><rect x="205" y="80" width="30" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/><rect class="hot-outline" x="199" y="74" width="42" height="162" rx="8"/></g>
-              <g class="hot" data-k="an" tabindex="0"><rect x="365" y="80" width="30" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/><rect class="hot-outline" x="359" y="74" width="42" height="162" rx="8"/></g>
-              <path d="M220 80 V40 H280 M320 40 H380 V80" fill="none" stroke="var(--ink-soft)" stroke-width="3"/>
-              <rect x="280" y="26" width="40" height="28" rx="5" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/>
-              <text x="300" y="45" text-anchor="middle" font-size="13" fill="var(--good)">مصدر</text>
-              <text x="220" y="70" text-anchor="middle" font-size="13" fill="var(--cathode)">كاثود</text>
-              <text x="380" y="70" text-anchor="middle" font-size="13" fill="var(--anode)">أنود</text>
-              <text x="170" y="195" text-anchor="middle" font-size="16" fill="var(--cathode)" id="dnNa" style="opacity:0">Na</text>
-              <text x="430" y="195" text-anchor="middle" font-size="16" fill="var(--anode)" id="dnCl" style="opacity:0">Cl₂ ↑</text>
-            </svg>
-          </div>
+          <p class="lead">شغّل التيار وراقب هجرة الأيونات، ثم اضغط على أي جزء لقراءة ما يحدث فيه.</p>
+          <div class="mode-row"><button class="mode on" id="dnPlay">⚡ شغّل التيار</button></div>
+          <div class="diagram-wrap"><div id="dnViz"></div></div>
           <div class="diagram-caption" id="dnCaption"><h4>اضغط على جزء من الخلية</h4><p>ثم اقرأ ما يحدث فيه.</p></div>
         </article>
 
@@ -7190,10 +7188,105 @@ function initBattEmbedded(){
   nextBtn.addEventListener("click", function(){ goTo(current+1); });
   goTo(0);
 
-  /* ---------- بطاقات الاختيار (نص الكتاب ص29) ---------- */
-  function rows(list){
-    return list.map(function(r){ return '<div class="brow"><b class="' + r[0] + '">' + r[1] + '</b><span>' + r[2] + '</span></div>'; }).join("");
+  /* ---------- أدوات الرسم ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function eflow(d, n, dur, color, rev){
+    var o = "";
+    for (var i = 0; i < n; i++){
+      o += '<circle r="4.6" fill="' + color + '" class="ion-dot"><animateMotion dur="' + dur + 's" begin="-' + (i * dur / n).toFixed(2) + 's" repeatCount="indefinite" path="' + d + '"' + (rev ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : '') + '/></circle>';
+    }
+    return o;
   }
+  function T(x, y, txt, cls, col, sz, anchor){ return '<text x="' + x + '" y="' + y + '" class="' + (cls || "ar") + '" text-anchor="' + (anchor || "middle") + '" font-size="' + (sz || 14) + '" fill="' + (col || "var(--ink)") + '">' + txt + '</text>'; }
+  function bulb(x, y, on){
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 26 : 22) + '" fill="var(--spark)" opacity=".16"' + (on ? ' class="pulse"' : '') + '/><circle cx="' + x + '" cy="' + y + '" r="16" fill="' + (on ? 'var(--spark-soft)' : 'var(--surface)') + '" stroke="var(--spark)" stroke-width="2.5"/><path d="M' + (x - 7) + ' ' + (y + 6) + ' l7 -13 l7 13" fill="none" stroke="var(--spark)" stroke-width="2"/>';
+  }
+  function src(x, y){ return '<rect x="' + (x - 24) + '" y="' + (y - 15) + '" width="48" height="30" rx="6" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/>' + T(x, y + 5, "مصدر", "ar", "var(--good)", 13); }
+  function wrap(inner, label){ return '<svg viewBox="0 0 600 300" role="img" aria-label="' + label + '">' + inner + '</svg>'; }
+  function lead(x1, y1, x2, y2){ return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="var(--ink-soft)" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
+  var WIRE = 'fill="none" stroke="var(--ink-soft)" stroke-width="3"';
+
+  /* ---------- البطاريات الأولية: مقاطع عرضية متحركة ---------- */
+  var PRIM_SVG = {
+    dry: function(){
+      var path = "M200,170 H120 V40 H300 V70";
+      return wrap(
+        '<rect x="200" y="80" width="200" height="180" rx="10" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="3"/>' +
+        '<rect x="214" y="94" width="172" height="152" rx="6" fill="var(--spark-soft)" opacity=".85"/>' +
+        '<rect x="288" y="60" width="24" height="170" rx="4" fill="#3b3b3b"/><rect x="280" y="52" width="40" height="12" rx="3" fill="var(--ink-soft)"/>' +
+        '<path d="' + path + '" ' + WIRE + '/>' + bulb(210, 40, true) + eflow(path, 5, 4.2, "var(--spark)", false) +
+        T(480, 120, "العلبة: الخارصين (أنود)", "ar", "var(--anode)", 13) + lead(402, 130, 430, 120) +
+        T(480, 180, "العجينة الموصلة", "ar", "var(--spark)", 13) + lead(386, 180, 430, 180) +
+        T(480, 230, "عمود الكربون (كاثود)", "ar", "var(--cathode)", 13) + lead(312, 215, 430, 230) +
+        T(300, 290, "الإلكترونات تنتقل من الخارصين عبر السلك إلى الكربون", "ar", "var(--ink-soft)", 12), "الخلية الجافة");
+    },
+    alk: function(){
+      var path = "M300,60 V30 H120 V170 H190";
+      return wrap(
+        '<rect x="190" y="80" width="220" height="180" rx="10" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="3"/>' +
+        '<rect x="262" y="90" width="76" height="160" rx="8" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/>' +
+        '<g fill="var(--anode)" opacity=".5"><circle cx="280" cy="120" r="3"/><circle cx="300" cy="140" r="3"/><circle cx="320" cy="115" r="3"/><circle cx="288" cy="170" r="3"/><circle cx="314" cy="190" r="3"/><circle cx="292" cy="215" r="3"/></g>' +
+        '<rect x="288" y="62" width="24" height="22" rx="3" fill="var(--ink-soft)"/>' +
+        '<path d="' + path + '" ' + WIRE + '/>' + bulb(210, 30, true) + eflow(path, 5, 4.2, "var(--spark)", false) +
+        T(500, 120, "المركز: مسحوق خارصين + KOH (أنود)", "ar", "var(--anode)", 13) + lead(340, 130, 410, 120) +
+        T(500, 200, "MnO₂ + KOH (كاثود)", "ar", "var(--cathode)", 13) + lead(410, 200, 430, 200) +
+        T(300, 290, "عجينة رطبة من KOH: أكثر كفاءة من الجافة", "ar", "var(--ink-soft)", 12), "البطارية القلوية");
+    },
+    ag: function(){
+      var path = "M300,92 V40 H470 V215 H430";
+      return wrap(
+        '<rect x="170" y="92" width="260" height="46" rx="8" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="3"/>' +
+        '<rect x="170" y="138" width="260" height="22" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="1.5"/>' +
+        '<rect x="170" y="160" width="260" height="60" rx="8" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="3"/>' +
+        '<g fill="var(--cathode)" opacity=".55"><circle cx="205" cy="190" r="4"/><circle cx="245" cy="200" r="4"/><circle cx="290" cy="185" r="4"/><circle cx="335" cy="200" r="4"/><circle cx="385" cy="188" r="4"/></g>' +
+        '<path d="' + path + '" ' + WIRE + '/>' + bulb(380, 40, true) + eflow(path, 5, 4.2, "var(--spark)", false) +
+        T(95, 120, "مسحوق خارصين + KOH", "ar", "var(--anode)", 13) + T(95, 138, "(أنود)", "ar", "var(--anode)", 13) +
+        T(95, 200, "أكسيد الفضة في الجرافيت", "ar", "var(--cathode)", 13) + T(95, 218, "(كاثود)", "ar", "var(--cathode)", 13) +
+        T(300, 154, "عجينة KOH", "ar", "var(--spark)", 11) +
+        T(300, 270, "صغيرة الحجم: ساعات وسماعات أذن وآلات تصوير", "ar", "var(--ink-soft)", 12), "بطارية الفضة");
+    }
+  };
+  /* ---------- البطاريات الثانوية ---------- */
+  var SEC_SVG = {
+    nicd: function(){
+      var path = "M215,100 V40 H385 V100";
+      return wrap(
+        '<rect x="150" y="120" width="300" height="130" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2"/>' +
+        '<rect x="200" y="90" width="30" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/>' +
+        '<rect x="370" y="90" width="30" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/>' +
+        '<path d="' + path + '" ' + WIRE + '/>' + bulb(300, 40, true) + eflow(path, 4, 3.6, "var(--spark)", false) +
+        T(215, 262, "Cd", "ar", "var(--anode)", 16) + T(385, 262, "Ni", "ar", "var(--cathode)", 16) +
+        T(300, 290, "نيكل كادميوم: تُشحن؛ آلات الحلاقة والتصوير", "ar", "var(--ink-soft)", 12), "بطارية نيكل كادميوم");
+    },
+    pb: function(){
+      var plates = "";
+      [[185, "Pb", "anode"], [265, "PbO₂", "cathode"], [345, "Pb", "anode"]].forEach(function(p){
+        plates += '<rect x="' + p[0] + '" y="70" width="46" height="170" rx="4" fill="var(--' + p[2] + '-soft)" stroke="var(--' + p[2] + ')" stroke-width="2.5"/>';
+        for (var k = 0; k < 6; k++) plates += '<line x1="' + p[0] + '" y1="' + (95 + k * 25) + '" x2="' + (p[0] + 46) + '" y2="' + (95 + k * 25) + '" stroke="var(--' + p[2] + ')" opacity=".4"/>';
+        plates += T(p[0] + 23, 62, p[1], "ar", "var(--" + p[2] + ")", 14);
+      });
+      return wrap(
+        '<rect x="150" y="150" width="300" height="110" rx="10" fill="var(--spark-soft)" opacity=".7"/>' + plates +
+        T(500, 110, "شبكتان من الرصاص (أنود)", "ar", "var(--anode)", 13) + lead(391, 110, 420, 110) +
+        T(500, 170, "شبكة PbO₂ (كاثود)", "ar", "var(--cathode)", 13) + lead(311, 150, 420, 170) +
+        T(300, 285, "الإلكتروليت: H₂SO₄ مخفف", "ar", "var(--spark)", 13), "المركم الرصاصي");
+    },
+    li: function(){
+      return wrap(
+        '<line x1="90" y1="170" x2="510" y2="170" stroke="var(--ink-soft)" stroke-width="3" marker-end="url(#liArr)"/>' +
+        '<defs><marker id="liArr" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--ink-soft)"/></marker></defs>' +
+        T(300, 205, "جهد الاختزال", "ar", "var(--ink-soft)", 14) +
+        '<circle cx="130" cy="170" r="26" fill="var(--good-soft)" stroke="var(--good)" stroke-width="3" class="wob"/>' + T(130, 176, "Li", "ar", "var(--good)", 18) +
+        '<circle cx="300" cy="170" r="20" fill="var(--surface-2)" stroke="var(--ink-soft)" stroke-width="2"/>' + T(300, 175, "فلزات أخرى", "ar", "var(--ink-soft)", 11) +
+        T(130, 120, "أقل جهد اختزال", "ar", "var(--good)", 14) + T(130, 100, "وأخف فلز معروف", "ar", "var(--good)", 14) +
+        '<path d="M130 144 v-12" stroke="var(--good)" stroke-width="2"/>' +
+        '<path d="M160 170 C200 120 260 120 300 140" fill="none" stroke="var(--spark)" stroke-width="2.5" stroke-dasharray="5 4"/>' +
+        eflow("M160,170 C200,120 260,120 300,140", 3, 3.2, "var(--spark)", false) +
+        T(300, 100, "يفقد إلكتروناته بسهولة", "ar", "var(--spark)", 14) +
+        T(300, 270, "لذلك تصلح بطارياته للساعات والحواسيب وآلات التصوير", "ar", "var(--ink-soft)", 12), "الليثيوم");
+    }
+  };
+
   var DATA = {
     prim: { dry: [["a","الأنود","الخارصين."],["c","الكاثود","عمود كربون (جرافيت)، والاختزال يحدث في العجينة."],["e","الإلكتروليت","المحلول الموصل للتيار: عجينة رطبة من كلوريد الخارصين وأكسيد المنجنيز وكلوريد الأمونيوم."]],
             alk: [["a","الأنود","مسحوق خارصين مع هيدروكسيد البوتاسيوم."],["c","الكاثود","ثاني أكسيد المنجنيز مع هيدروكسيد البوتاسيوم."],["e","الإلكتروليت","عجينة رطبة من هيدروكسيد البوتاسيوم."],["n","ملحوظة","أكثر كفاءة من خلية الخارصين والكربون الجافة."]],
@@ -7203,13 +7296,52 @@ function initBattEmbedded(){
             li:   [["n","تُستعمل في","الساعات وآلات التصوير والحواسيب."],["n","ملحوظة","قد تكون أولية أو ثانوية."],["e","لماذا الليثيوم؟","أخف فلز معروف، وله أقل جهد اختزال؛ لذلك يفقد الإلكترونات بسهولة."]] },
     cor:  { paint: [["n","الطلاء","لعمل غطاء يعزل الماء والهواء."]],
             galv:  [["n","الجلفنة","تغليف الحديد بفلز أكثر مقاومة للتأكسد."]],
-            sac:   [["n","فلز أنشط","توصيل فلز آخر أنشط أولًا بالفلز المراد حمايته."]] }
+            sac:   [["n","فلز أنشط","توصيل فلز آخر أنشط أولًا بالفلز المراد حمايته؛ فيتآكل هو بدلًا من الحديد."]] }
   };
+  function rows(list){ return list.map(function(r){ return '<div class="brow"><b class="' + r[0] + '">' + r[1] + '</b><span>' + r[2] + '</span></div>'; }).join(""); }
+
+  /* ---------- التآكل ---------- */
+  var scratched = false;
+  function rustSpots(n, x0, x1, y){ var o = ""; for (var i = 0; i < n; i++){ o += '<circle class="rustspot" style="animation-delay:' + (i * 0.25) + 's" cx="' + (x0 + (x1 - x0) * (i + .5) / n) + '" cy="' + (y + (i % 2 ? 8 : -6)) + '" r="' + (9 + (i % 3) * 3) + '" fill="#8a3b1c"/>'; } return o; }
+  function drop(x, y){ return '<path d="M' + x + ' ' + y + ' q-9 14 0 22 q9 -8 0 -22z" fill="var(--cathode)" opacity=".55" class="wob"/>'; }
+  var COR_SVG = {
+    none: function(){ return wrap('<rect x="120" y="140" width="360" height="46" rx="8" fill="#9aa3a8" stroke="var(--ink-soft)" stroke-width="2"/>' + T(300, 168, "حديد", "ar", "#fff", 16) + drop(170, 80) + drop(300, 70) + drop(430, 82) + T(300, 60, "ماء + هواء", "ar", "var(--cathode)", 13) + rustSpots(6, 140, 460, 164), "حديد غير محمي"); },
+    paint: function(){
+      var gap = scratched;
+      return wrap('<rect x="108" y="128" width="384" height="70" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="3"/><rect x="120" y="140" width="360" height="46" rx="8" fill="#9aa3a8" stroke="var(--ink-soft)" stroke-width="2"/>' + T(300, 168, "حديد", "ar", "#fff", 16) + T(300, 120, "طبقة الطلاء", "ar", "var(--spark)", 13) + drop(170, 70) + drop(300, 60) + drop(430, 72) +
+        (gap ? '<rect x="280" y="120" width="40" height="30" fill="var(--paper)"/><path d="M280 128 l40 22" stroke="var(--bad)" stroke-width="3"/>' + rustSpots(2, 285, 315, 150) : ''), "حديد مطلي");
+    },
+    galv: function(){ return wrap('<rect x="108" y="128" width="384" height="70" rx="12" fill="var(--surface-2)" stroke="var(--ink-soft)" stroke-width="3"/><rect x="120" y="140" width="360" height="46" rx="8" fill="#9aa3a8" stroke="var(--ink-soft)" stroke-width="2"/>' + T(300, 168, "حديد", "ar", "#fff", 16) + T(300, 120, "طبقة فلز أكثر مقاومة للتأكسد", "ar", "var(--ink-soft)", 13) + drop(170, 70) + drop(300, 60) + drop(430, 72), "حديد مجلفن"); },
+    sac: function(){
+      var path = "M240,163 H360";
+      return wrap('<rect x="110" y="140" width="130" height="46" rx="8" fill="#9aa3a8" stroke="var(--ink-soft)" stroke-width="2"/>' + T(175, 168, "حديد", "ar", "#fff", 16) +
+        '<rect x="360" y="140" width="130" height="46" rx="8" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5" stroke-dasharray="6 4"/>' + T(425, 168, "فلز أنشط", "ar", "var(--anode)", 16) +
+        '<path d="' + path + '" ' + WIRE + '/>' + eflow(path, 3, 2.6, "var(--spark)", true) + drop(170, 80) + drop(300, 70) + drop(430, 82) +
+        T(425, 215, "يتآكل هو (يُضحّى به)", "ar", "var(--bad)", 13) + T(175, 215, "الحديد سليم", "ar", "var(--good)", 13), "فلز أنشط");
+    }
+  };
+
   var cardIds = { prim: "primCard", sec: "secCard", cor: "corCard" };
+  var vizIds = { prim: "primViz", sec: "secViz", cor: "corViz" };
+  var corKey = "paint";
+  function corStatus(){
+    var el = $doc.getElementById("corStatus"), v = corKey;
+    var s = { none: ["bad", "الحديد غير المحمي يتآكل ويصدأ"], paint: scratched ? ["bad", "الخدش كشف الحديد: يعود الماء والهواء فيتآكل"] : ["good", "محمي: الغطاء يعزل الماء والهواء"], galv: ["good", "محمي بغلاف من فلز أكثر مقاومة للتأكسد"], sac: ["good", "محمي: الفلز الأنشط يتآكل بدلًا من الحديد"] }[v];
+    el.className = "corr-status " + s[0]; el.textContent = s[1];
+  }
+  function drawCor(){
+    var kk = { paint: "paint", galv: "galv", sac: "sac" }[corKey] ? corKey : "none";
+    $doc.getElementById("corViz").innerHTML = COR_SVG[kk]();
+    corStatus();
+  }
   Object.keys(cardIds).forEach(function(g){
     var holder = $doc.querySelector('.pick-row[data-group="' + g + '"]');
-    var card = $doc.getElementById(cardIds[g]);
-    function show(k){ card.innerHTML = rows(DATA[g][k]); }
+    var card = $doc.getElementById(cardIds[g]), viz = $doc.getElementById(vizIds[g]);
+    function show(k){
+      card.innerHTML = rows(DATA[g][k]);
+      if (g === "cor"){ corKey = k; scratched = false; drawCor(); }
+      else viz.innerHTML = (g === "prim" ? PRIM_SVG : SEC_SVG)[k]();
+    }
     holder.querySelectorAll(".pick").forEach(function(b){
       b.addEventListener("click", function(){
         holder.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("on"); });
@@ -7218,30 +7350,103 @@ function initBattEmbedded(){
     });
     show(holder.querySelector(".pick.on").dataset.k);
   });
+  /* أزرار إضافية للتآكل: بلا حماية + خدش */
+  (function(){
+    var holder = $doc.querySelector('.pick-row[data-group="cor"]');
+    var none = document.createElement("button"); none.className = "pick"; none.textContent = "0 · بلا حماية";
+    holder.insertBefore(none, holder.firstChild);
+    none.addEventListener("click", function(){
+      holder.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("on"); });
+      none.classList.add("on"); corKey = "none"; scratched = false; drawCor();
+      $doc.getElementById("corCard").innerHTML = rows([["n","التآكل","خسارة الفلز بتفاعل أكسدة واختزال مع الماء والهواء؛ مثل صدأ الحديد."]]);
+    });
+    var sc = document.createElement("button"); sc.className = "pick"; sc.textContent = "✋ اخدش الطلاء";
+    holder.appendChild(sc);
+    sc.addEventListener("click", function(){
+      var cur = holder.querySelector(".pick.on");
+      if (corKey !== "paint"){ holder.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("on"); }); holder.querySelectorAll(".pick")[1].classList.add("on"); corKey = "paint"; $doc.getElementById("corCard").innerHTML = rows(DATA.cor.paint); }
+      scratched = !scratched; drawCor();
+    });
+  })();
 
-  /* ---------- المركم: تفريغ / شحن ---------- */
+  /* ---------- المركم: تفريغ / شحن متحرك ---------- */
   var MODES = {
-    dis: { cap: "<h4>تفريغ</h4><p>يعمل المركم كخلية جلفانية: يحدث التفاعل تلقائيًا فينتج تيارًا يشغّل الجهاز.</p>", lab: "الإلكترونات: من الرصاص عبر السلك إلى PbO₂" },
-    chg: { cap: "<h4>شحن</h4><p>يُوصَل بمصدر خارجي للطاقة الكهربائية فينعكس تفاعل الأكسدة والاختزال، ويعود المركم صالحًا للاستعمال. هذا ما يميّز البطاريات الثانوية.</p>", lab: "الإلكترونات: يدفعها المصدر الخارجي بعكس الاتجاه السابق" }
+    dis: { cap: "<h4>تفريغ</h4><p>يعمل المركم كخلية جلفانية: يحدث التفاعل تلقائيًا فتنتقل الإلكترونات من الرصاص إلى PbO₂ فيضيء الجهاز، ويهبط مستوى الشحن.</p>" },
+    chg: { cap: "<h4>شحن</h4><p>يُوصَل بمصدر خارجي للطاقة الكهربائية فينعكس تفاعل الأكسدة والاختزال، ويرتفع مستوى الشحن. هذا ما يميّز البطاريات الثانوية.</p>" }
   };
-  var pbCap = $doc.getElementById("pbCaption");
-  function setMode(m){
-    $doc.getElementById("devDis").style.display = m === "dis" ? "" : "none";
-    $doc.getElementById("eFlowDis").style.display = m === "dis" ? "" : "none";
-    $doc.getElementById("devChg").style.display = m === "chg" ? "" : "none";
-    $doc.getElementById("eFlowChg").style.display = m === "chg" ? "" : "none";
-    $doc.getElementById("eLabel").textContent = MODES[m].lab;
-    pbCap.innerHTML = MODES[m].cap;
+  var pbCap = $doc.getElementById("pbCaption"), lvlFill = $doc.getElementById("lvlFill"), lvlTxt = $doc.getElementById("lvlTxt");
+  function pbSvg(m){
+    var dis = m === "dis", path = "M207,95 V45 H393 V95";
+    var ions = "";
+    for (var i = 0; i < 6; i++){
+      ions += '<circle r="5" fill="' + (i % 2 ? 'var(--bad)' : 'var(--cathode)') + '" opacity=".75"><animateMotion dur="5s" begin="-' + i + 's" repeatCount="indefinite" path="M' + (230 + i * 22) + ',' + (190 + (i % 3) * 20) + ' H' + (dis ? 360 - i * 6 : 235 + i * 6) + '"' + '/></circle>';
+    }
+    return wrap(
+      '<rect x="120" y="150" width="360" height="120" rx="10" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2"/>' + T(300, 262, "H₂SO₄ مخفف", "ar", "var(--spark)", 13) +
+      '<rect x="190" y="95" width="34" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/>' + T(207, 85, "Pb", "ar", "var(--anode)", 14) +
+      '<rect x="376" y="95" width="34" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/>' + T(393, 85, "PbO₂", "ar", "var(--cathode)", 14) +
+      '<path d="' + path + '" ' + WIRE + '/>' +
+      '<g id="devDis" style="display:' + (dis ? "" : "none") + '">' + bulb(300, 45, true) + '</g>' +
+      '<g id="devChg" style="display:' + (dis ? "none" : "") + '">' + src(300, 45) + '</g>' +
+      eflow(path, 5, 3.6, dis ? "var(--spark)" : "var(--good)", !dis) + ions +
+      T(300, 18, dis ? "الإلكترونات: من الرصاص إلى PbO₂ ← يضيء الجهاز" : "المصدر الخارجي يدفع الإلكترونات بعكس الاتجاه ← شحن", "ar", dis ? "var(--spark)" : "var(--good)", 12),
+      "المركم الرصاصي");
   }
-  $doc.querySelectorAll(".mode").forEach(function(b){
+  function setMode(m){
+    $doc.getElementById("pbViz").innerHTML = pbSvg(m);
+    pbCap.innerHTML = MODES[m].cap;
+    lvlFill.style.background = m === "dis" ? "var(--spark)" : "var(--good)";
+    lvlFill.style.width = m === "dis" ? "8%" : "100%";
+    lvlTxt.textContent = m === "dis" ? "يتناقص" : "يرتفع";
+  }
+  $doc.querySelectorAll(".mode[data-mode]").forEach(function(b){
     b.addEventListener("click", function(){
-      $doc.querySelectorAll(".mode").forEach(function(x){ x.classList.remove("on"); });
-      b.classList.add("on"); setMode(b.dataset.mode);
+      $doc.querySelectorAll(".mode[data-mode]").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      if (b.dataset.mode === "dis"){ lvlFill.style.transition = "none"; lvlFill.style.width = "100%"; void lvlFill.offsetWidth; lvlFill.style.transition = ""; }
+      else { lvlFill.style.transition = "none"; lvlFill.style.width = "8%"; void lvlFill.offsetWidth; lvlFill.style.transition = ""; }
+      setMode(b.dataset.mode);
     });
   });
   setMode("dis");
 
-  /* ---------- تطبيقات التحليل (ص30) ---------- */
+  /* ---------- خلية الوقود ---------- */
+  (function(){
+    var p1 = "M70,150 H190", p2 = "M410,150 H530", pw = "M300,100 V60 H120 V30";
+    $doc.getElementById("fuelViz").innerHTML = wrap(
+      '<rect x="190" y="95" width="220" height="110" rx="14" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="3"/>' + T(300, 140, "خلية الوقود", "ar", "var(--spark)", 18) + T(300, 165, "محلول KOH (قلوي)", "ar", "var(--ink-soft)", 12) +
+      '<path d="' + p1 + '" ' + WIRE + ' stroke-dasharray="6 6"/>' + eflow(p1, 4, 3, "var(--anode)", false) + T(70, 125, "وقود", "ar", "var(--anode)", 15) + T(70, 190, "يُزوَّد باستمرار", "ar", "var(--ink-soft)", 12) +
+      '<path d="' + p2 + '" ' + WIRE + ' stroke-dasharray="6 6"/>' + eflow(p2, 4, 3, "var(--cathode)", false) + T(530, 125, "ماء", "ar", "var(--cathode)", 15) +
+      '<path d="M300,95 V55 H470" ' + WIRE + '/>' + bulb(480, 55, true) + eflow("M300,95 V55 H470", 4, 3, "var(--spark)", false) + T(480, 20, "كهرباء", "ar", "var(--spark)", 14) +
+      T(300, 270, "في سفن الفضاء: ماء وكهرباء", "ar", "var(--ink-soft)", 13), "خلية الوقود");
+  })();
+
+  /* ---------- جلفانية مقابل تحليل ---------- */
+  var CMP = {
+    gal: { cap: "<h4>خلية جلفانية: تلقائية</h4><p>طاقة كيميائية ← طاقة كهربائية. التفاعل يحدث وحده، فيضيء المصباح.</p>", dev: function(){ return bulb(300, 40, true); }, col: "var(--spark)" },
+    ele: { cap: "<h4>خلية تحليل: غير تلقائية</h4><p>طاقة كهربائية ← تغير كيميائي. لا يحدث التفاعل إلا إذا دفعه مصدر خارجي للكهرباء.</p>", dev: function(){ return src(300, 40); }, col: "var(--good)" }
+  };
+  var cmpCap = document.createElement("div"); cmpCap.className = "diagram-caption"; $doc.getElementById("cmpViz").parentNode.appendChild(cmpCap);
+  function setCmp(k){
+    var c = CMP[k], path = "M215,95 V40 H385 V95";
+    $doc.getElementById("cmpViz").innerHTML = wrap(
+      '<rect x="150" y="130" width="300" height="120" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2"/>' +
+      '<rect x="200" y="95" width="30" height="145" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/>' +
+      '<rect x="370" y="95" width="30" height="145" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/>' +
+      '<path d="' + path + '" ' + WIRE + '/>' + c.dev() + eflow(path, 5, 3.4, c.col, false) +
+      T(215, 262, "أنود: أكسدة", "ar", "var(--anode)", 13) + T(385, 262, "كاثود: اختزال", "ar", "var(--cathode)", 13) +
+      T(300, 292, k === "gal" ? "تلقائي ✓" : "غير تلقائي ✗ يلزم مصدر", "ar", c.col, 14), "مقارنة");
+    cmpCap.innerHTML = c.cap;
+  }
+  $doc.querySelectorAll(".mode[data-cmp]").forEach(function(b){
+    b.addEventListener("click", function(){
+      $doc.querySelectorAll(".mode[data-cmp]").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on"); setCmp(b.dataset.cmp);
+    });
+  });
+  setCmp("gal");
+
+  /* ---------- تطبيقات التحليل + الطلاء ---------- */
   var APPS = [
     ["التحليل الكهربائي لماء البحر","إنتاج الهيدروجين والكلور ومحلول هيدروكسيد الصوديوم لاستعمالات تجارية."],
     ["مصهور NaCl (خلية داون)","تحليل مصهور كلوريد الصوديوم إلى فلز الصوديوم وغاز الكلور."],
@@ -7260,25 +7465,58 @@ function initBattEmbedded(){
     });
     appGrid.appendChild(b);
   });
+  var plateRange = $doc.getElementById("plateRange"), plateCap = $doc.getElementById("plateCap");
+  function drawPlate(){
+    var v = +plateRange.value, w = (v / 100) * 9;
+    $doc.getElementById("plateViz").innerHTML = wrap(
+      '<rect x="120" y="150" width="360" height="110" rx="10" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2"/>' + T(300, 250, "محلول يحوي أيونات الفلز", "ar", "var(--spark)", 12) +
+      '<ellipse cx="240" cy="190" rx="' + (38 + w) + '" ry="' + (18 + w) + '" fill="#b6bcc0" stroke="var(--cathode)" stroke-width="' + (1 + w * 1.4) + '"/><rect x="' + (240 + 30) + '" y="' + (184 - w / 2) + '" width="' + (110 + w) + '" height="' + (12 + w) + '" rx="5" fill="#b6bcc0" stroke="var(--cathode)" stroke-width="' + (1 + w * 1.4) + '"/>' +
+      T(300, 120, "الملعقة (الجسم المراد طلاؤه)", "ar", "var(--ink)", 13) + '<path d="M300 128 V170" stroke="var(--ink-soft)" stroke-dasharray="3 3"/>' +
+      T(520, 200, v === 0 ? "بلا طبقة" : (v < 40 ? "طبقة رقيقة" : (v < 80 ? "طبقة أسمك" : "طبقة كاملة")), "ar", "var(--cathode)", 14), "الطلاء بالكهرباء");
+    plateCap.innerHTML = "<p>" + (v === 0 ? "حرّك المؤشر لترى طبقة الفلز تغلف الجسم." : "كلما طالت مدة التيار تكوّنت طبقة رقيقة من الفلز تغلف الجسم.") + "</p>";
+  }
+  plateRange.addEventListener("input", drawPlate); drawPlate();
 
-  /* ---------- خلية داون ---------- */
+  /* ---------- خلية داون متحركة ---------- */
   var DN = {
     melt: "<h4>المصهور NaCl</h4><p>التحليل الكهربائي لمصهور كلوريد الصوديوم يعطي فلز الصوديوم وغاز الكلور. التفاعل غير تلقائي، ولذلك يلزم مصدر خارجي للكهرباء.</p>",
     cat:  "<h4>الكاثود: اختزال</h4><p>القطب الذي يحدث عنده الاختزال: تكتسب أيونات الصوديوم الإلكترونات ويتكوّن فلز الصوديوم Na.</p>",
     an:   "<h4>الأنود: أكسدة</h4><p>القطب الذي تحدث عنده الأكسدة: تفقد أيونات الكلوريد الإلكترونات ويتصاعد غاز الكلور Cl₂.</p>"
   };
-  var dnCap = $doc.getElementById("dnCaption");
-  function dn(k, el){
-    dnCap.innerHTML = DN[k];
-    $doc.querySelectorAll("#slides-holder .hot").forEach(function(h){ h.classList.remove("active"); });
-    if (el) el.classList.add("active");
-    $doc.getElementById("dnNa").style.opacity = (k === "cat" || k === "melt") ? 1 : 0;
-    $doc.getElementById("dnCl").style.opacity = (k === "an" || k === "melt") ? 1 : 0;
+  var dnOn = true;
+  function dnSvg(){
+    var ions = "", i, bub = "";
+    for (i = 0; i < 4; i++){
+      ions += '<circle r="7" fill="var(--cathode)" opacity=".8"><animateMotion dur="4s" begin="-' + i + 's" repeatCount="indefinite" path="M' + (330 + i * 4) + ',' + (170 + i * 18) + ' H245"/></circle>';
+      ions += '<circle r="9" fill="var(--anode)" opacity=".7"><animateMotion dur="4s" begin="-' + (i + .5) + 's" repeatCount="indefinite" path="M' + (270 + i * 4) + ',' + (178 + i * 16) + ' H355"/></circle>';
+    }
+    for (i = 0; i < 4; i++) bub += '<circle cx="' + (440 + i * 6) + '" cy="200" r="4" fill="none" stroke="var(--anode)" stroke-width="2" class="bubble" style="animation:bubbleRise 2.4s linear infinite;animation-delay:' + (i * .5) + 's"/>';
+    return wrap(
+      '<rect x="150" y="140" width="300" height="130" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2" class="hot" data-k="melt" tabindex="0"/>' +
+      T(300, 262, "NaCl مصهور", "ar", "var(--spark)", 14) +
+      '<g class="hot" data-k="cat" tabindex="0"><rect x="205" y="80" width="30" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/><rect class="hot-outline" x="199" y="74" width="42" height="162" rx="8"/></g>' +
+      '<g class="hot" data-k="an" tabindex="0"><rect x="365" y="80" width="30" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/><rect class="hot-outline" x="359" y="74" width="42" height="162" rx="8"/></g>' +
+      '<path d="M220 80 V40 H276 M324 40 H380 V80" ' + WIRE + '/>' + src(300, 40) +
+      T(220, 70, "كاثود", "ar", "var(--cathode)", 13) + T(380, 70, "أنود", "ar", "var(--anode)", 13) +
+      '<g id="dnFlow" style="display:' + (dnOn ? "" : "none") + '">' + ions + eflow("M220,80 V40 H276", 2, 2.2, "var(--spark)", true) + eflow("M380,80 V40 H324", 2, 2.2, "var(--spark)", true) +
+      '<rect x="170" y="' + 160 + '" width="30" height="60" rx="6" fill="#c9ccd1" stroke="var(--cathode)" stroke-width="1.5"/>' + T(185, 205, "Na", "ar", "var(--cathode)", 14) + bub + T(500, 190, "Cl₂ ↑", "ar", "var(--anode)", 15) + '</g>' +
+      T(260, 130, "Na⁺", "ar", "var(--cathode)", 13) + T(345, 130, "Cl⁻", "ar", "var(--anode)", 13), "خلية داون");
   }
-  $doc.querySelectorAll("#slides-holder .hot").forEach(function(h){
-    h.addEventListener("click", function(){ dn(h.dataset.k, h); });
-    h.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); dn(h.dataset.k, h); } });
+  var dnCap = $doc.getElementById("dnCaption"), dnViz = $doc.getElementById("dnViz"), dnKey = null;
+  function bindHot(){
+    dnViz.querySelectorAll(".hot").forEach(function(h){
+      function go(){ dnKey = h.dataset.k; dnCap.innerHTML = DN[dnKey]; dnViz.querySelectorAll(".hot").forEach(function(x){ x.classList.remove("active"); }); h.classList.add("active"); }
+      h.addEventListener("click", go);
+      h.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } });
+    });
+  }
+  function drawDn(){ dnViz.innerHTML = dnSvg(); bindHot(); }
+  drawDn();
+  $doc.getElementById("dnPlay").addEventListener("click", function(){
+    dnOn = !dnOn; this.classList.toggle("on", dnOn); this.textContent = dnOn ? "⚡ أوقف التيار" : "⚡ شغّل التيار";
+    $doc.getElementById("dnFlow").style.display = dnOn ? "" : "none";
   });
+  $doc.getElementById("dnPlay").textContent = "⚡ أوقف التيار";
 
   /* ---------- صنّف وتدرّب ---------- */
   var CATS = ["بطارية أولية","بطارية ثانوية","خلية وقود","تحليل كهربائي"];
