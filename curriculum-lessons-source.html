@@ -978,30 +978,17 @@ const SECTIONS = [
 {
  id:'batt', title:'البطاريات والتحليل الكهربائي', icon:'🔌',
  notes:`
- <div class="notegrid">
-  <div class="notecard"><h4>البطارية</h4><p>عبارة عن خلية جلفانية واحدة أو أكثر في عبوة واحدة تنتج تيارًا كهربائيًا.</p></div>
-  <div class="notecard"><h4>البطاريات الأولية</h4><p>تنتج طاقة كهربائية من تفاعل لا يحدث بشكل عكسي بسهولة (لا تُشحن).</p>
-   <ul><li>الخلية الجافة (خارصين-كربون): الأنود خارصين، الكاثود عمود كربون.</li>
-   <li>البطارية القلوية: أكثر كفاءة من الجافة.</li>
-   <li>بطارية الفضة: تستخدم في الساعات وآلات التصوير.</li>
-   <li>بطارية الليثيوم: أخف فلز، أقل جهد اختزال.</li></ul></div>
-  <div class="notecard"><h4>البطاريات الثانوية</h4><p>تعتمد على تفاعل الأكسدة والاختزال العكسي، ويمكن شحنها.</p>
-   <ul><li>بطارية النيكل كادميوم: آلات الحلاقة والتصوير.</li>
-   <li>بطارية المركم الرصاصي: تُستعمل في السيارات، الإلكتروليت H₂SO₄ مخفف.</li></ul></div>
-  <div class="notecard"><h4>خلية الوقود</h4><p>خلية جلفانية تنتج طاقة من تأكسد الوقود باستمرار من مصدر خارجي. تُستخدم في تزويد سفن الفضاء بالماء والكهرباء.</p></div>
-  <div class="notecard"><h4>التآكل</h4><p>خسارة الفلز الناتجة عن تفاعل أكسدة واختزال بين الفلز والمواد في البيئة (مثل الصدأ).</p>
-   <p><b>طرق الوقاية:</b> الطلاء، الجلفنة (تغليف بفلز أكثر مقاومة)، توصيل فلز أكثر نشاطًا يُضحّى به.</p></div>
-  <div class="notecard"><h4>التحليل الكهربائي</h4><p>استعمال الطاقة الكهربائية لإحداث تفاعل كيميائي غير تلقائي.</p>
-   <ul><li>خلية داون: تحليل مصهور NaCl إلى Na وCl₂.</li>
-   <li>تحليل ماء البحر: لإنتاج H₂، Cl₂، وNaOH.</li>
-   <li>تنقية الفلزات (مثل النحاس)، الطلاء بالكهرباء.</li>
-   <li>عملية هول-هيرولت: إنتاج الألومنيوم بالتحليل الكهربائي.</li></ul></div>
+ <div class="diagram">
+  <h4>🔌 عرض تفاعلي شامل: البطاريات والتحليل الكهربائي</h4>
+ </div>
+ <div class="diagram fullbleed">
+  <div id="battEmbedHost"></div>
  </div>
  `,
  quiz:[
  ["خلية جلفانية واحدة أو أكثر في عبوة واحدة تنتج التيار الكهربائي تُسمى:",["البطارية","الخلية الشمسية","الخلية الكهروكيميائية","الخلية المغناطيسية"],0,""],
  ["في بطارية الخارصين والكربون، الكاثود يمثّل:",["عمود الكربون","الخارصين","ملف نحاسي","KOH"],0,"2023"],
- ["بطارية تُستخدم في الساعات:",["الخلية الجافة","الخلية القلوية","بطارية الفضة","بطارية الرصاص"],0,"2024"],
+ ["بطارية تُستخدم في الساعات:",["الخلية الجافة","الخلية القلوية","بطارية الفضة","بطارية الرصاص"],02,"2024"],
  ["مصدر الطاقة في سماعات الأذن غالبًا:",["الخلية الجافة","بطارية الفضة","بطارية الرصاص","البطارية القلوية"],1,""],
  ["أي مما يلي بطارية أولية؟",["بطارية الهاتف","خلية الوقود","بطارية الحاسوب","البطارية الجافة"],3,"2024"],
  ["مسحوق الخارصين Zn المخلوط مع KOH يمثّل الأنود في:",["بطارية الليثيوم","بطارية الفضة","الخلية الجلفانية عمومًا","بطارية المركم الرصاصي"],1,"2024"],
@@ -6492,6 +6479,848 @@ window.ElectroApp = { showCellInfo: showCellInfo };
   })(electroShadowRoot);
 }
 
+const BATT_EMBED_HTML = `<style>
+/* ============ Fonts ============ */
+@import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+/* ============ Tokens ============ */
+:host{
+  --paper:#FAF6ED;
+  --surface:#FFFFFF;
+  --surface-2:#F2EBDA;
+  --ink:#1E2A22;
+  --ink-soft:#5E6B5F;
+  --line:#E2D9BF;
+  --cathode:#1F5C8B;      /* reduction / blue - CuSO4 */
+  --cathode-soft:#DCEAF3;
+  --anode:#A85A2A;        /* oxidation / copper-zinc */
+  --anode-soft:#F3E4D3;
+  --spark:#C98A1C;        /* amber - bulb / energy */
+  --spark-soft:#F6E7C4;
+  --good:#2C7A4B;
+  --good-soft:#DCEEE1;
+  --bad:#B23B30;
+  --bad-soft:#F5DFDB;
+  --shadow:0 1px 2px rgba(30,42,34,.07), 0 10px 28px -14px rgba(30,42,34,.22);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :host(:not([data-theme="light"])){
+    --paper:#12181B;
+    --surface:#181F23;
+    --surface-2:#1E262A;
+    --ink:#E9EFE9;
+    --ink-soft:#9CAA9F;
+    --line:#2B353A;
+    --cathode:#78B2DC;
+    --cathode-soft:rgba(120,178,220,.14);
+    --anode:#E0975B;
+    --anode-soft:rgba(224,151,91,.14);
+    --spark:#EFC468;
+    --spark-soft:rgba(239,196,104,.14);
+    --good:#59BD86;
+    --good-soft:rgba(89,189,134,.14);
+    --bad:#E3796E;
+    --bad-soft:rgba(227,121,110,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.65);
+  }
+}
+:host([data-theme="dark"]){
+  --paper:#12181B;
+  --surface:#181F23;
+  --surface-2:#1E262A;
+  --ink:#E9EFE9;
+  --ink-soft:#9CAA9F;
+  --line:#2B353A;
+  --cathode:#78B2DC;
+  --cathode-soft:rgba(120,178,220,.14);
+  --anode:#E0975B;
+  --anode-soft:rgba(224,151,91,.14);
+  --spark:#EFC468;
+  --spark-soft:rgba(239,196,104,.14);
+  --good:#59BD86;
+  --good-soft:rgba(89,189,134,.14);
+  --bad:#E3796E;
+  --bad-soft:rgba(227,121,110,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.65);
+}
+
+*{box-sizing:border-box;}
+:host{
+  display:block;
+  margin:0;padding:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"IBM Plex Sans Arabic","Tahoma",sans-serif;
+  line-height:1.7;
+  border-radius:0;
+  overflow:hidden;
+  border:none;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+h1,h2,h3,.display{
+  font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif;
+  font-weight:700;
+  text-wrap:balance;
+  margin:0;
+}
+.mono, .volt, .formula, table td.num{
+  font-family:"IBM Plex Mono","IBM Plex Sans Arabic",monospace;
+  font-variant-numeric:tabular-nums;
+}
+sub{font-size:0.816em;}
+button{font-family:inherit;}
+:focus-visible{outline:2.5px solid var(--spark);outline-offset:2px;border-radius:6px;}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
+}
+
+/* ============ Shell ============ */
+.app{max-width:920px;margin:0 auto;padding:0 18px 64px;}
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:linear-gradient(180deg, var(--paper) 78%, transparent);
+  padding-top:22px;padding-bottom:8px;
+  backdrop-filter:blur(2px);
+}
+.brand{
+  display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.brand-text .eyebrow{
+  font-size:0.864rem;letter-spacing:.06em;color:var(--ink-soft);
+  text-transform:none;font-weight:600;
+}
+.brand-text h1{font-size:clamp(1.8rem,5.04vw,2.46rem);color:var(--ink);}
+.brand-mark{
+  width:46px;height:46px;flex:none;border-radius:12px;
+  background:var(--surface-2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);
+}
+.tabs{
+  display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:999px;padding:4px;width:max-content;max-width:100%;
+}
+.tab-btn{
+  border:none;background:transparent;color:var(--ink-soft);
+  padding:9px 18px;border-radius:999px;font-size:1.104rem;font-weight:600;
+  cursor:pointer;transition:background .15s, color .15s;white-space:nowrap;
+}
+.tab-btn[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);}
+.tab-btn:hover{color:var(--ink);}
+
+section.panel{display:block;}
+section.panel[hidden]{display:none;}
+
+/* ============ Lesson slides ============ */
+.slide-frame{
+  position:relative;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  min-height:420px;overflow:hidden;
+}
+.slide-progress{display:flex;align-items:center;gap:10px;margin:16px 0 10px;}
+.slide-progress .count{font-size:0.96rem;color:var(--ink-soft);flex:none;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;}
+.ltr{direction:ltr;unicode-bidi:isolate;}
+.dots{display:flex;gap:6px;flex-wrap:wrap;}
+.dot{
+  width:9px;height:9px;border-radius:50%;background:var(--line);border:none;cursor:pointer;padding:0;
+  transition:background .15s, transform .15s;
+}
+.dot[aria-current="true"]{background:var(--spark);transform:scale(1.3);}
+.dot:hover{background:var(--ink-soft);}
+
+.slide{padding:30px 28px 26px;display:none;animation:rise .35s ease;}
+.slide.active{display:block;}
+@keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+.slide-kicker{
+  display:inline-flex;align-items:center;gap:8px;color:var(--cathode);
+  font-size:0.936rem;font-weight:700;letter-spacing:.03em;margin-bottom:8px;
+}
+.slide h2{font-size:clamp(1.56rem,4.08vw,2.04rem);margin-bottom:14px;}
+.slide p.lead{font-size:1.236rem;color:var(--ink-soft);max-width:62ch;}
+
+.def-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;}
+.def-card{
+  flex:1 1 240px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);
+  padding:16px 16px 14px;
+}
+.def-card.anode{border-color:color-mix(in srgb, var(--anode) 40%, var(--line));background:var(--anode-soft);}
+.def-card.cathode{border-color:color-mix(in srgb, var(--cathode) 40%, var(--line));background:var(--cathode-soft);}
+.def-card h3{font-size:1.224rem;display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.def-card p{margin:0;font-size:1.128rem;color:var(--ink);}
+.def-card.anode h3{color:var(--anode);}
+.def-card.cathode h3{color:var(--cathode);}
+
+.term-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;}
+.term-list li{
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2);
+  display:flex;gap:10px;align-items:flex-start;
+}
+.term-list b{color:var(--cathode);flex:none;min-width:150px;font-weight:700;}
+.term-list span{color:var(--ink-soft);font-size:1.128rem;}
+
+.note-box{
+  margin-top:18px;border:1.5px dashed var(--spark);background:var(--spark-soft);
+  border-radius:12px;padding:14px 16px;
+}
+.note-box .note-title{font-weight:700;color:var(--spark);font-size:1.02rem;margin-bottom:8px;display:flex;gap:6px;align-items:center;}
+.note-box ol{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:1.116rem;}
+
+.icon{flex:none;}
+.icon svg{display:block;}
+
+/* formula plate */
+.formula-plate{
+  margin-top:18px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+  padding:18px 20px;text-align:center;
+}
+.formula-plate .eqn{font-size:1.62rem;font-weight:600;direction:ltr;unicode-bidi:isolate;}
+.eqn .cell{color:var(--bad);}
+.eqn .cathode-t{color:var(--cathode);}
+.eqn .anode-t{color:var(--anode);}
+.legend{display:grid;gap:8px;margin-top:16px;}
+.legend-row{display:flex;align-items:center;gap:10px;font-size:1.104rem;}
+.legend-row .chip{
+  flex:none;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:0.984rem;
+  padding:4px 10px;border-radius:8px;color:#fff;
+}
+.chip.cell{background:var(--bad);}
+.chip.cathode{background:var(--cathode);}
+.chip.anode{background:var(--anode);}
+.rule-row{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.rule-pill{
+  flex:1 1 240px;border-radius:10px;padding:10px 14px;font-size:1.08rem;
+  display:flex;gap:8px;align-items:center;
+}
+.rule-pill.good{background:var(--good-soft);color:var(--good);}
+.rule-pill.bad{background:var(--bad-soft);color:var(--bad);}
+
+/* nav controls */
+.slide-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 20px;border-top:1px solid var(--line);background:var(--surface-2);
+}
+.nav-btn{
+  display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);padding:9px 16px;border-radius:10px;cursor:pointer;font-size:1.08rem;font-weight:600;
+  transition:background .15s, opacity .15s;
+}
+.nav-btn:hover:not(:disabled){background:var(--surface-2);}
+.nav-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* ============ Hydrogen electrode figure ============ */
+.hydro-row{display:flex;gap:22px;align-items:flex-start;margin-top:14px;flex-wrap:wrap;}
+.hydro-text{flex:1 1 260px;min-width:0;}
+.hydro-text .term-list{margin-top:0;}
+.hydro-fig{flex:0 0 200px;margin:0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px;}
+.hydro-fig svg{display:block;width:100%;height:auto;}
+.hydro-fig figcaption{margin-top:8px;font-size:0.888rem;color:var(--ink-soft);text-align:center;line-height:1.5;}
+.bubble{animation:bubbleRise 2.6s ease-in infinite;}
+@keyframes bubbleRise{0%{transform:translateY(0);opacity:.85;}75%{opacity:.45;}100%{transform:translateY(-30px);opacity:0;}}
+
+/* ============ Diagram ============ */
+.diagram-wrap{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px;overflow-x:auto;}
+.diagram-wrap svg{display:block;width:100%;height:auto;min-width:520px;direction:ltr;}
+.diagram-wrap svg text, .hydro-fig svg text{unicode-bidi:isolate;direction:ltr;}
+.diagram-wrap svg text.ar, .hydro-fig svg text.ar{unicode-bidi:isolate;direction:rtl;}
+.hot{cursor:pointer;}
+.hot:focus-visible{outline:2.5px solid var(--spark);outline-offset:3px;}
+.hot-outline{fill:none;stroke:transparent;stroke-width:3;transition:stroke .15s;}
+.hot.active .hot-outline{stroke:var(--spark);}
+.diagram-caption{
+  margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  padding:12px 14px;min-height:64px;
+}
+.diagram-caption h4{margin:0 0 4px;font-size:1.176rem;color:var(--spark);}
+.diagram-caption p{margin:0;font-size:1.08rem;color:var(--ink-soft);}
+.diagram-hint{font-size:0.936rem;color:var(--ink-soft);margin-top:8px;}
+
+/* ============ Animated flow (cell diagram) ============ */
+.ion-dot{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3));}
+@media (prefers-reduced-motion: reduce){
+  .ion-dot, .bubble, .cm-node, .cm-edge{animation:none !important;}
+  .diagram-wrap svg animateMotion, .hydro-fig svg animateMotion, .bridge-card svg animateMotion{display:none;}
+}
+
+/* ============ Salt bridge shapes gallery ============ */
+.bridge-types{margin-top:22px;}
+.bridge-types > h4{margin:0 0 4px;font-size:1.14rem;color:var(--ink);font-weight:700;}
+.bridge-types > p{margin:0 0 12px;font-size:1.02rem;color:var(--ink-soft);}
+.bridge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+.bridge-card{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;}
+.bridge-card svg{width:100%;height:auto;display:block;background:var(--surface);border-radius:8px;}
+.bridge-card svg text{unicode-bidi:isolate;direction:ltr;}
+.bridge-card figcaption{margin-top:9px;font-size:0.948rem;color:var(--ink-soft);line-height:1.55;text-align:right;}
+.bridge-card figcaption b{color:var(--ink);display:block;margin-bottom:3px;font-size:1.032rem;}
+
+/* ============ Standard reduction potentials table ============ */
+.pot-panel{margin-top:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px 6px;}
+.pot-cap{display:flex;align-items:center;gap:6px;font-size:0.936rem;font-weight:700;padding:5px 4px;}
+.pot-cap.top{color:var(--anode);}
+.pot-cap.bottom{color:var(--cathode);}
+.pot-table{width:100%;border-collapse:collapse;margin:2px 0;}
+.pot-table tr{border-bottom:1px dashed var(--line);}
+.pot-table tr:last-child{border-bottom:none;}
+.pot-table td{padding:9px 7px;font-size:1.056rem;vertical-align:middle;}
+.pot-strip{width:7px;padding:0 !important;border-radius:5px;background:color-mix(in srgb, var(--cathode) var(--mix,50%), var(--anode));}
+.pot-eqn{color:var(--ink);}
+.pot-val{text-align:left;font-weight:700;color:var(--ink);white-space:nowrap;}
+.ref-tag{font-size:0.792rem;background:var(--spark-soft);color:var(--spark);padding:2px 7px;border-radius:6px;margin-inline-start:8px;font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:600;direction:rtl;unicode-bidi:isolate;display:inline-block;}
+.pot-table tr.ref .pot-eqn, .pot-table tr.ref .pot-val{color:var(--spark);}
+
+/* ============ Concept map ============ */
+.cm-node{animation:cmNodeIn .5s cubic-bezier(.2,.8,.3,1) both;transform-box:fill-box;transform-origin:center;}
+.cm-node.d0{animation-delay:0s;}
+.cm-node.d1{animation-delay:.3s;}
+.cm-node.d2{animation-delay:.75s;}
+.cm-node.d3{animation-delay:1.15s;}
+@keyframes cmNodeIn{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:scale(1);}}
+.cm-edge{fill:none;stroke-width:2.4;stroke-dasharray:520;stroke-dashoffset:520;animation:cmEdgeIn .7s ease-out forwards;}
+.cm-edge.d1{animation-delay:.08s;}
+.cm-edge.d2{animation-delay:.5s;}
+.cm-edge.d3{animation-delay:.95s;}
+@keyframes cmEdgeIn{to{stroke-dashoffset:0;}}
+.cm-title{font-weight:700;font-family:"IBM Plex Sans Arabic",sans-serif;}
+.cm-sub{font-family:"IBM Plex Sans Arabic",sans-serif;}
+.cm-mono{font-family:"IBM Plex Mono",monospace;}
+
+/* ============ Example steppers ============ */
+.example-card{
+  margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);
+}
+.example-head{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--surface);}
+.example-head p{margin:0;font-weight:600;}
+.example-body{padding:16px 18px;}
+.reaction-line{
+  font-family:"IBM Plex Mono",monospace;font-size:1.26rem;background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:center;overflow-x:auto;
+  direction:ltr;unicode-bidi:isolate;
+}
+.given-line{margin-top:10px;font-size:1.104rem;color:var(--ink-soft);text-align:center;}
+.given-line .ltr{font-family:"IBM Plex Mono",monospace;}
+.step-controls{display:flex;justify-content:center;gap:10px;margin-top:16px;}
+.btn{
+  border:none;border-radius:10px;padding:10px 18px;font-weight:700;font-size:1.08rem;cursor:pointer;
+  background:var(--cathode);color:#fff;transition:filter .15s, transform .1s;
+}
+.btn:hover{filter:brightness(1.08);}
+.btn:active{transform:scale(.98);}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);}
+.steps{margin-top:14px;display:grid;gap:10px;}
+.step{
+  display:none;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+  padding:12px 14px;font-size:1.128rem;animation:rise .3s ease;
+}
+.step.show{display:block;}
+.step .tag{font-size:0.84rem;font-weight:700;color:var(--spark);display:block;margin-bottom:4px;}
+.step .result{color:var(--good);font-weight:700;}
+
+/* ============ Flashcards ============ */
+.match-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 14px;}
+.match-score{
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:1.104rem;
+  background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:10px;
+  direction:ltr;unicode-bidi:isolate;
+}
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:600px){.match-grid{grid-template-columns:1fr;}}
+.match-col h3{font-size:1.02rem;color:var(--ink-soft);margin-bottom:10px;font-weight:700;}
+.match-item{
+  width:100%;text-align:right;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:10px;padding:12px 14px;margin-bottom:9px;cursor:pointer;font-size:1.104rem;
+  transition:border-color .15s, background .15s, transform .1s;
+}
+.match-item:hover:not(:disabled){border-color:var(--cathode);}
+.match-item.selected{border-color:var(--spark);background:var(--spark-soft);}
+.match-item.correct{border-color:var(--good);background:var(--good-soft);color:var(--good);cursor:default;}
+.match-item.wrong{animation:shake .32s;border-color:var(--bad);background:var(--bad-soft);}
+.match-item:disabled{cursor:default;}
+@keyframes shake{20%{transform:translateX(-4px);}40%{transform:translateX(4px);}60%{transform:translateX(-3px);}80%{transform:translateX(3px);}}
+.match-done{
+  margin-top:16px;text-align:center;padding:16px;border-radius:12px;background:var(--good-soft);color:var(--good);
+  font-weight:700;display:none;
+}
+.match-done.show{display:block;}
+
+/* ============ Quiz ============ */
+.quiz-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 16px;}
+.filters{display:flex;gap:6px;flex-wrap:wrap;}
+.filter-btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);
+  padding:7px 14px;border-radius:999px;font-size:0.984rem;font-weight:600;cursor:pointer;
+}
+.filter-btn[aria-pressed="true"]{background:var(--cathode);border-color:var(--cathode);color:#fff;}
+.score-pill{
+  font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:600;font-size:1.08rem;
+  background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:10px;flex:none;
+}
+.score-pill .ltr{font-family:"IBM Plex Mono",monospace;}
+.q-list{display:grid;gap:14px;}
+.q-card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px 18px;box-shadow:var(--shadow);}
+.q-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.q-num{
+  flex:none;width:28px;height:28px;border-radius:8px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.984rem;
+  font-family:"IBM Plex Mono",monospace;color:var(--ink-soft);
+}
+.q-text{flex:1;font-weight:600;font-size:1.176rem;}
+.q-year{
+  flex:none;font-size:0.816rem;font-weight:700;background:var(--spark-soft);color:var(--spark);
+  padding:3px 8px;border-radius:6px;font-family:"IBM Plex Mono",monospace;
+}
+.q-table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:1.02rem;overflow-x:auto;display:block;}
+.q-table caption{caption-side:top;text-align:right;font-size:0.912rem;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+.q-table td,.q-table th{border:1px solid var(--line);padding:6px 10px;text-align:center;}
+.q-table th{background:var(--surface-2);}
+.q-table td.name-cell{font-family:"IBM Plex Mono",monospace;text-align:center;}
+.q-opts{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+@media (max-width:520px){.q-opts{grid-template-columns:1fr;}}
+.opt-btn{
+  text-align:right;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  border-radius:10px;padding:10px 12px;font-size:1.08rem;cursor:pointer;display:flex;gap:8px;align-items:center;
+  transition:border-color .15s, background .15s;
+}
+.opt-btn .letter{
+  flex:none;width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;font-size:0.864rem;font-weight:700;
+  font-family:"IBM Plex Mono",monospace;
+}
+.opt-btn:hover:not(:disabled){border-color:var(--cathode);}
+.opt-btn:disabled{cursor:default;}
+.opt-btn.correct{background:var(--good-soft);border-color:var(--good);color:var(--good);}
+.opt-btn.correct .letter{background:var(--good);color:#fff;border-color:var(--good);}
+.opt-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);}
+.opt-btn.wrong .letter{background:var(--bad);color:#fff;border-color:var(--bad);}
+.q-card.answered{opacity:.97;}
+
+.reset-row{margin-top:18px;text-align:center;}
+
+footer.credit{
+  margin-top:40px;padding-top:16px;border-top:1px solid var(--line);
+  font-size:0.936rem;color:var(--ink-soft);text-align:center;
+}
+
+/* ============ بطاريات: إضافات ============ */
+.pick-row,.mode-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px;}
+.pick,.mode{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:1.05rem;font-weight:600;}
+.pick.on,.mode.on{background:var(--spark-soft);border-color:var(--spark);color:var(--ink);}
+.battery-card{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:6px 16px;}
+.battery-card .brow{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);}
+.battery-card .brow:last-child{border-bottom:none;}
+.battery-card .brow b{flex:none;min-width:110px;font-weight:700;}
+.battery-card .brow b.a{color:var(--anode);}
+.battery-card .brow b.c{color:var(--cathode);}
+.battery-card .brow b.e{color:var(--spark);}
+.battery-card .brow b.n{color:var(--good);}
+.compare-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;}
+.compare-row .def-card{flex:1 1 240px;}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px;}
+.app-btn{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px;cursor:pointer;text-align:center;font-size:1.05rem;font-weight:600;color:var(--ink);}
+.app-btn.on{border-color:var(--spark);background:var(--spark-soft);}
+.app-btn .n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--spark);color:#fff;align-items:center;justify-content:center;font-size:.9rem;margin-bottom:6px;}
+.sort-card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;margin-top:12px;}
+.sort-card .q{font-size:1.15rem;font-weight:600;margin-bottom:10px;}
+.sort-opts{display:flex;gap:8px;flex-wrap:wrap;}
+.sort-opts button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:1.05rem;}
+.sort-opts button.correct{background:var(--good-soft);border-color:var(--good);color:var(--good);}
+.sort-opts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);}
+.sort-card .why{margin-top:10px;font-size:1.02rem;color:var(--ink-soft);display:none;}
+.sort-card.answered .why{display:block;}
+</style>
+<div class="app" dir="rtl" lang="ar">
+  <div class="topbar">
+    <div class="brand">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="4" y="8" width="18" height="14" rx="2.5" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="1.6"/>
+            <rect x="10" y="4" width="6" height="4" rx="1" fill="var(--spark)"/>
+            <path d="M14 11l-3 4h3l-1 4 4-5h-3l1-3z" fill="var(--spark)"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="eyebrow">منهج كيمياء 5 · الدرسان 4-2 و4-3</div>
+          <h1>البطاريات والتحليل الكهربائي</h1>
+        </div>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="أقسام الدرس">
+      <button class="tab-btn" role="tab" aria-selected="true" id="tab-btn-lesson" data-tab="lesson">الدرس</button>
+      <button class="tab-btn" role="tab" aria-selected="false" id="tab-btn-sort" data-tab="sort">صنّف وتدرّب</button>
+    </div>
+  </div>
+
+  <section class="panel" id="panel-lesson" role="tabpanel" aria-labelledby="tab-btn-lesson">
+    <div class="slide-frame">
+      <div id="slides-holder">
+
+        <article class="slide active" data-title="البطارية">
+          <div class="slide-kicker">① الدرس (4-2)</div>
+          <h2>البطارية</h2>
+          <p class="lead">خلية جلفانية أو أكثر في عبوة واحدة تنتج التيار الكهربائي.</p>
+          <div class="def-row">
+            <div class="def-card anode">
+              <h3>🧂 البطاريات الأولية</h3>
+              <p>تنتج طاقة كهربائية من تفاعل الأكسدة والاختزال الذي لا يحدث عكسيًا بسهولة، أي أنها <b>لا تُشحن</b>.</p>
+            </div>
+            <div class="def-card cathode">
+              <h3>🔄 البطاريات الثانوية</h3>
+              <p>تعتمد على تفاعل الأكسدة والاختزال العكسي، ويمكن <b>شحنها</b>.</p>
+            </div>
+          </div>
+          <p class="diagram-hint">تصفّح الشرائح بالأسهم، ثم انتقل إلى «صنّف وتدرّب» من الأعلى. البطاقات الملونة في الشرائح التالية تُفتح بالضغط عليها.</p>
+        </article>
+
+        <article class="slide" data-title="البطاريات الأولية">
+          <div class="slide-kicker">② لا تُشحن</div>
+          <h2>البطاريات الأولية</h2>
+          <p class="lead">اختر بطارية لترى أنودها وكاثودها والمحلول الموصل فيها.</p>
+          <div class="pick-row" data-group="prim">
+            <button class="pick on" data-k="dry">1 · الخلية الجافة</button>
+            <button class="pick" data-k="alk">2 · البطارية القلوية</button>
+            <button class="pick" data-k="ag">3 · بطارية الفضة</button>
+          </div>
+          <div class="battery-card" id="primCard"></div>
+        </article>
+
+        <article class="slide" data-title="البطاريات الثانوية">
+          <div class="slide-kicker">③ تُشحن</div>
+          <h2>البطاريات الثانوية</h2>
+          <p class="lead">اختر بطارية لترى تركيبها واستعمالها.</p>
+          <div class="pick-row" data-group="sec">
+            <button class="pick on" data-k="nicd">1 · نيكل كادميوم</button>
+            <button class="pick" data-k="pb">2 · المركم الرصاصي</button>
+            <button class="pick" data-k="li">3 · الليثيوم</button>
+          </div>
+          <div class="battery-card" id="secCard"></div>
+        </article>
+
+        <article class="slide" data-title="تفريغ وشحن المركم">
+          <div class="slide-kicker">④ جرّب بنفسك</div>
+          <h2>المركم الرصاصي: تفريغ وشحن</h2>
+          <p class="lead">بدّل بين الوضعين وراقب اتجاه الإلكترونات في السلك.</p>
+          <div class="mode-row">
+            <button class="mode on" data-mode="dis">🔋 تفريغ (يشغّل جهازًا)</button>
+            <button class="mode" data-mode="chg">⚡ شحن (مصدر خارجي)</button>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 600 300" role="img" aria-label="مخطط المركم الرصاصي">
+              <defs>
+                <marker id="bArr" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--spark)"/></marker>
+              </defs>
+              <rect x="120" y="150" width="360" height="120" rx="10" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2"/>
+              <text x="300" y="262" text-anchor="middle" font-size="14" fill="var(--cathode)">H₂SO₄ مخفف</text>
+              <rect x="190" y="90" width="34" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2"/>
+              <text x="207" y="80" text-anchor="middle" font-size="13" fill="var(--anode)">Pb</text>
+              <rect x="376" y="90" width="34" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2"/>
+              <text x="393" y="80" text-anchor="middle" font-size="13" fill="var(--cathode)">PbO₂</text>
+              <path d="M207 90 V40 H393 V90" fill="none" stroke="var(--ink-soft)" stroke-width="3"/>
+              <g id="devDis"><circle cx="300" cy="40" r="17" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2.5"/><path d="M293 47l7-14 7 14" fill="none" stroke="var(--spark)" stroke-width="2"/></g>
+              <g id="devChg" style="display:none"><rect x="272" y="26" width="56" height="28" rx="6" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/><text x="300" y="45" text-anchor="middle" font-size="13" fill="var(--good)">+ −</text></g>
+              <g id="eFlowDis"><line x1="230" y1="28" x2="268" y2="28" stroke="var(--spark)" stroke-width="3" marker-end="url(#bArr)"/><line x1="332" y1="28" x2="370" y2="28" stroke="var(--spark)" stroke-width="3" marker-end="url(#bArr)"/></g>
+              <g id="eFlowChg" style="display:none"><line x1="370" y1="28" x2="332" y2="28" stroke="var(--good)" stroke-width="3" marker-end="url(#bArr)"/><line x1="268" y1="28" x2="230" y2="28" stroke="var(--good)" stroke-width="3" marker-end="url(#bArr)"/></g>
+              <text x="300" y="14" text-anchor="middle" font-size="12" fill="var(--ink-soft)" id="eLabel">الإلكترونات: من الرصاص عبر السلك إلى PbO₂</text>
+            </svg>
+          </div>
+          <div class="diagram-caption" id="pbCaption"></div>
+        </article>
+
+        <article class="slide" data-title="خلايا الوقود">
+          <div class="slide-kicker">⑤ خلايا الوقود</div>
+          <h2>خلايا الوقود</h2>
+          <p class="lead">خلية جلفانية تنتج طاقة كهربائية من تأكسد الوقود، وتُزوَّد بالوقود باستمرار من مصدر خارجي.</p>
+          <ul class="term-list">
+            <li><b>المحلول الموصل</b><span>محلول قلوي من هيدروكسيد البوتاسيوم.</span></li>
+            <li><b>الاستعمال</b><span>في سفن الفضاء لتزويدها بالماء والكهرباء.</span></li>
+          </ul>
+        </article>
+
+        <article class="slide" data-title="التآكل">
+          <div class="slide-kicker">⑥ التآكل</div>
+          <h2>التآكل وطرق منعه</h2>
+          <p class="lead">خسارة الفلز الناتجة عن تفاعل أكسدة واختزال بين الفلز والمواد الموجودة في البيئة. من أمثلته: تآكل الحديد والمصروف بالصدأ.</p>
+          <div class="pick-row" data-group="cor">
+            <button class="pick on" data-k="paint">1 · الطلاء</button>
+            <button class="pick" data-k="galv">2 · الجلفنة</button>
+            <button class="pick" data-k="sac">3 · فلز أنشط</button>
+          </div>
+          <div class="battery-card" id="corCard"></div>
+        </article>
+
+        <article class="slide" data-title="التحليل الكهربائي">
+          <div class="slide-kicker">⑦ الدرس (4-3)</div>
+          <h2>التحليل الكهربائي</h2>
+          <p class="lead">استعمال الطاقة الكهربائية لإحداث تفاعل كيميائي.</p>
+          <ul class="term-list">
+            <li><b>خلية التحليل الكهربائي</b><span>خلية كهروكيميائية يحدث فيها تحليل كهربائي.</span></li>
+          </ul>
+          <div class="compare-row">
+            <div class="def-card cathode">
+              <h3>🔋 الخلية الجلفانية</h3>
+              <p>طاقة كيميائية ← طاقة كهربائية. التفاعل <b>تلقائي</b>.</p>
+            </div>
+            <div class="def-card anode">
+              <h3>⚡ خلية التحليل</h3>
+              <p>طاقة كهربائية ← تغير كيميائي. التفاعل <b>غير تلقائي</b> ويُدفع بمصدر خارجي.</p>
+            </div>
+          </div>
+          <div class="note-box"><div class="note-title">💡 الفكرة العملية</div>
+            <div style="font-size:1.1rem">في التحليل الكهربائي تُدفع التفاعلات غير التلقائية باستخدام مصدر خارجي للطاقة الكهربائية، فتتحول المواد إلى نواتج مفيدة في الصناعة.</div>
+          </div>
+        </article>
+
+        <article class="slide" data-title="تطبيقات التحليل">
+          <div class="slide-kicker">⑧ خمسة تطبيقات</div>
+          <h2>تطبيقات التحليل الكهربائي</h2>
+          <div class="app-grid" id="appGrid"></div>
+          <div class="diagram-caption" id="appCaption"><h4>اضغط على أي تطبيق</h4><p>لترى ما الذي يُنتَج به.</p></div>
+          <div class="note-box"><div class="note-title">♻️ ملاحظة</div>
+            <div style="font-size:1.1rem">يُعاد تدوير الألومنيوم؛ لأن إنتاجه من الخام يتطلب كمية هائلة من الكهرباء.</div>
+          </div>
+        </article>
+
+        <article class="slide" data-title="خلية داون">
+          <div class="slide-kicker">⑨ جرّب بنفسك</div>
+          <h2>خلية داون: تحليل مصهور NaCl</h2>
+          <p class="lead">اضغط على القطبين والمصهور لترى ما يحدث عند كل منها.</p>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 600 300" role="img" aria-label="خلية داون">
+              <rect x="150" y="140" width="300" height="130" rx="12" fill="var(--spark-soft)" stroke="var(--spark)" stroke-width="2" class="hot" data-k="melt" tabindex="0"/>
+              <text x="300" y="255" text-anchor="middle" font-size="14" fill="var(--spark)" pointer-events="none">NaCl مصهور</text>
+              <g class="hot" data-k="cat" tabindex="0"><rect x="205" y="80" width="30" height="150" rx="4" fill="var(--cathode-soft)" stroke="var(--cathode)" stroke-width="2.5"/><rect class="hot-outline" x="199" y="74" width="42" height="162" rx="8"/></g>
+              <g class="hot" data-k="an" tabindex="0"><rect x="365" y="80" width="30" height="150" rx="4" fill="var(--anode-soft)" stroke="var(--anode)" stroke-width="2.5"/><rect class="hot-outline" x="359" y="74" width="42" height="162" rx="8"/></g>
+              <path d="M220 80 V40 H280 M320 40 H380 V80" fill="none" stroke="var(--ink-soft)" stroke-width="3"/>
+              <rect x="280" y="26" width="40" height="28" rx="5" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/>
+              <text x="300" y="45" text-anchor="middle" font-size="13" fill="var(--good)">مصدر</text>
+              <text x="220" y="70" text-anchor="middle" font-size="13" fill="var(--cathode)">كاثود</text>
+              <text x="380" y="70" text-anchor="middle" font-size="13" fill="var(--anode)">أنود</text>
+              <text x="170" y="195" text-anchor="middle" font-size="16" fill="var(--cathode)" id="dnNa" style="opacity:0">Na</text>
+              <text x="430" y="195" text-anchor="middle" font-size="16" fill="var(--anode)" id="dnCl" style="opacity:0">Cl₂ ↑</text>
+            </svg>
+          </div>
+          <div class="diagram-caption" id="dnCaption"><h4>اضغط على جزء من الخلية</h4><p>ثم اقرأ ما يحدث فيه.</p></div>
+        </article>
+
+        <article class="slide" data-title="ملخص">
+          <div class="slide-kicker">⑩ ملخص</div>
+          <h2>ملخص الدرسين</h2>
+          <ul class="term-list">
+            <li><b>تعريفان أساسيان</b><span>البطارية: خلية جلفانية أو أكثر. التحليل الكهربائي: طاقة كهربائية ← تغير كيميائي.</span></li>
+            <li><b>البطاريات</b><span>أولية لا تُشحن (جافة، قلوية، فضة)، وثانوية تُشحن (نيكل كادميوم، مركم رصاصي، ليثيوم).</span></li>
+            <li><b>خلايا الوقود والتآكل</b><span>الوقود يُزوَّد باستمرار، والتآكل يُمنع بالطلاء أو الجلفنة أو فلز أنشط.</span></li>
+            <li><b>تطبيقات التحليل</b><span>خمسة: ماء البحر، مصهور NaCl، تنقية الفلزات، الطلاء بالكهرباء، هول-هيرولت.</span></li>
+          </ul>
+        </article>
+
+      </div>
+      <div class="slide-nav">
+        <button class="nav-btn" id="prevBtn">‹ السابق</button>
+        <div class="slide-progress">
+          <span class="count" id="slideCount">1 / 10</span>
+          <div class="dots" id="dotsHolder"></div>
+        </div>
+        <button class="nav-btn" id="nextBtn">التالي ›</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-sort" role="tabpanel" aria-labelledby="tab-btn-sort" hidden>
+    <div class="match-head">
+      <div>
+        <h2 style="font-size:1.2rem;">صنّف وتدرّب</h2>
+        <p style="margin:4px 0 0;color:var(--ink-soft);font-size:.9rem;">اختر الفئة الصحيحة لكل حالة.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span class="match-score" id="sortScore">0 / 11</span>
+        <button class="btn ghost" id="sortReset">إعادة</button>
+      </div>
+    </div>
+    <div id="sortList"></div>
+  </section>
+</div>
+
+`;
+
+function initBattEmbedded(){
+  const host = document.getElementById('battEmbedHost');
+  if(!host || host.dataset.ready) return;
+  host.dataset.ready = '1';
+  const battShadowRoot = host.attachShadow({mode:'open'});
+  battShadowRoot.innerHTML = BATT_EMBED_HTML;
+  (function($doc){
+  "use strict";
+  var tabBtns = $doc.querySelectorAll(".tab-btn");
+  var panels = { lesson: $doc.getElementById("panel-lesson"), sort: $doc.getElementById("panel-sort") };
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      tabBtns.forEach(function(b){ b.setAttribute("aria-selected","false"); });
+      btn.setAttribute("aria-selected","true");
+      Object.keys(panels).forEach(function(k){ panels[k].hidden = (k !== btn.dataset.tab); });
+    });
+  });
+
+  /* ---------- شرائح ---------- */
+  var slides = Array.prototype.slice.call($doc.querySelectorAll("#slides-holder .slide"));
+  var current = 0;
+  var dotsHolder = $doc.getElementById("dotsHolder");
+  slides.forEach(function(s, i){
+    var d = document.createElement("button");
+    d.className = "dot";
+    d.setAttribute("aria-label", "الشريحة " + (i+1) + ": " + s.dataset.title);
+    d.addEventListener("click", function(){ goTo(i); });
+    dotsHolder.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsHolder.children);
+  var prevBtn = $doc.getElementById("prevBtn");
+  var nextBtn = $doc.getElementById("nextBtn");
+  var slideCount = $doc.getElementById("slideCount");
+  function goTo(i){
+    if (i < 0 || i >= slides.length) return;
+    slides[current].classList.remove("active");
+    current = i;
+    slides[current].classList.add("active");
+    dots.forEach(function(d, k){ if (k === current) d.setAttribute("aria-current","true"); else d.removeAttribute("aria-current"); });
+    slideCount.textContent = (current+1) + " / " + slides.length;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+  }
+  prevBtn.addEventListener("click", function(){ goTo(current-1); });
+  nextBtn.addEventListener("click", function(){ goTo(current+1); });
+  goTo(0);
+
+  /* ---------- بطاقات الاختيار (نص الكتاب ص29) ---------- */
+  function rows(list){
+    return list.map(function(r){ return '<div class="brow"><b class="' + r[0] + '">' + r[1] + '</b><span>' + r[2] + '</span></div>'; }).join("");
+  }
+  var DATA = {
+    prim: { dry: [["a","الأنود","الخارصين."],["c","الكاثود","عمود كربون (جرافيت)، والاختزال يحدث في العجينة."],["e","الإلكتروليت","المحلول الموصل للتيار: عجينة رطبة من كلوريد الخارصين وأكسيد المنجنيز وكلوريد الأمونيوم."]],
+            alk: [["a","الأنود","مسحوق خارصين مع هيدروكسيد البوتاسيوم."],["c","الكاثود","ثاني أكسيد المنجنيز مع هيدروكسيد البوتاسيوم."],["e","الإلكتروليت","عجينة رطبة من هيدروكسيد البوتاسيوم."],["n","ملحوظة","أكثر كفاءة من خلية الخارصين والكربون الجافة."]],
+            ag:  [["a","الأنود","مسحوق الخارصين مع هيدروكسيد البوتاسيوم."],["c","الكاثود","حبيبات من أكسيد الفضة في الجرافيت."],["e","الإلكتروليت","عجينة من هيدروكسيد البوتاسيوم."],["n","ملحوظة","صغيرة الحجم؛ تُستخدم في سماعات الأذن والساعات وآلات التصوير."]] },
+    sec:  { nicd: [["n","تُستعمل في","آلات الحلاقة والتصوير."],["a","الأنود","الكادميوم Cd."],["c","الكاثود","النيكل Ni."]],
+            pb:   [["n","تُستعمل في","السيارات."],["a","الأنود","شبكتان مملوءتان من الرصاص أو أكثر."],["c","الكاثود","شبكة واحدة مملوءة بأكسيد الرصاص IV."],["e","الإلكتروليت","حمض الكبريتيك المخفف H₂SO₄."]],
+            li:   [["n","تُستعمل في","الساعات وآلات التصوير والحواسيب."],["n","ملحوظة","قد تكون أولية أو ثانوية."],["e","لماذا الليثيوم؟","أخف فلز معروف، وله أقل جهد اختزال؛ لذلك يفقد الإلكترونات بسهولة."]] },
+    cor:  { paint: [["n","الطلاء","لعمل غطاء يعزل الماء والهواء."]],
+            galv:  [["n","الجلفنة","تغليف الحديد بفلز أكثر مقاومة للتأكسد."]],
+            sac:   [["n","فلز أنشط","توصيل فلز آخر أنشط أولًا بالفلز المراد حمايته."]] }
+  };
+  var cardIds = { prim: "primCard", sec: "secCard", cor: "corCard" };
+  Object.keys(cardIds).forEach(function(g){
+    var holder = $doc.querySelector('.pick-row[data-group="' + g + '"]');
+    var card = $doc.getElementById(cardIds[g]);
+    function show(k){ card.innerHTML = rows(DATA[g][k]); }
+    holder.querySelectorAll(".pick").forEach(function(b){
+      b.addEventListener("click", function(){
+        holder.querySelectorAll(".pick").forEach(function(x){ x.classList.remove("on"); });
+        b.classList.add("on"); show(b.dataset.k);
+      });
+    });
+    show(holder.querySelector(".pick.on").dataset.k);
+  });
+
+  /* ---------- المركم: تفريغ / شحن ---------- */
+  var MODES = {
+    dis: { cap: "<h4>تفريغ</h4><p>يعمل المركم كخلية جلفانية: يحدث التفاعل تلقائيًا فينتج تيارًا يشغّل الجهاز.</p>", lab: "الإلكترونات: من الرصاص عبر السلك إلى PbO₂" },
+    chg: { cap: "<h4>شحن</h4><p>يُوصَل بمصدر خارجي للطاقة الكهربائية فينعكس تفاعل الأكسدة والاختزال، ويعود المركم صالحًا للاستعمال. هذا ما يميّز البطاريات الثانوية.</p>", lab: "الإلكترونات: يدفعها المصدر الخارجي بعكس الاتجاه السابق" }
+  };
+  var pbCap = $doc.getElementById("pbCaption");
+  function setMode(m){
+    $doc.getElementById("devDis").style.display = m === "dis" ? "" : "none";
+    $doc.getElementById("eFlowDis").style.display = m === "dis" ? "" : "none";
+    $doc.getElementById("devChg").style.display = m === "chg" ? "" : "none";
+    $doc.getElementById("eFlowChg").style.display = m === "chg" ? "" : "none";
+    $doc.getElementById("eLabel").textContent = MODES[m].lab;
+    pbCap.innerHTML = MODES[m].cap;
+  }
+  $doc.querySelectorAll(".mode").forEach(function(b){
+    b.addEventListener("click", function(){
+      $doc.querySelectorAll(".mode").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on"); setMode(b.dataset.mode);
+    });
+  });
+  setMode("dis");
+
+  /* ---------- تطبيقات التحليل (ص30) ---------- */
+  var APPS = [
+    ["التحليل الكهربائي لماء البحر","إنتاج الهيدروجين والكلور ومحلول هيدروكسيد الصوديوم لاستعمالات تجارية."],
+    ["مصهور NaCl (خلية داون)","تحليل مصهور كلوريد الصوديوم إلى فلز الصوديوم وغاز الكلور."],
+    ["تنقية الفلزات والخامات","تنقية الفلزات من الشوائب؛ مثل تنقية النحاس للحصول على فلز أنقى."],
+    ["الطلاء بالكهرباء","تكوين طبقة رقيقة من فلز معين بحيث تغلف هذه الطبقة جسمًا آخر."],
+    ["إنتاج الألومنيوم (هول–هيرولت)","استخلاص الألومنيوم بالتحليل الكهربائي، وهو من التطبيقات الصناعية المهمة."]
+  ];
+  var appGrid = $doc.getElementById("appGrid"), appCap = $doc.getElementById("appCaption");
+  APPS.forEach(function(a, i){
+    var b = document.createElement("button"); b.className = "app-btn";
+    b.innerHTML = '<div class="n">' + (i+1) + '</div><div>' + a[0] + '</div>';
+    b.addEventListener("click", function(){
+      appGrid.querySelectorAll(".app-btn").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      appCap.innerHTML = "<h4>" + a[0] + "</h4><p>" + a[1] + "</p>";
+    });
+    appGrid.appendChild(b);
+  });
+
+  /* ---------- خلية داون ---------- */
+  var DN = {
+    melt: "<h4>المصهور NaCl</h4><p>التحليل الكهربائي لمصهور كلوريد الصوديوم يعطي فلز الصوديوم وغاز الكلور. التفاعل غير تلقائي، ولذلك يلزم مصدر خارجي للكهرباء.</p>",
+    cat:  "<h4>الكاثود: اختزال</h4><p>القطب الذي يحدث عنده الاختزال: تكتسب أيونات الصوديوم الإلكترونات ويتكوّن فلز الصوديوم Na.</p>",
+    an:   "<h4>الأنود: أكسدة</h4><p>القطب الذي تحدث عنده الأكسدة: تفقد أيونات الكلوريد الإلكترونات ويتصاعد غاز الكلور Cl₂.</p>"
+  };
+  var dnCap = $doc.getElementById("dnCaption");
+  function dn(k, el){
+    dnCap.innerHTML = DN[k];
+    $doc.querySelectorAll("#slides-holder .hot").forEach(function(h){ h.classList.remove("active"); });
+    if (el) el.classList.add("active");
+    $doc.getElementById("dnNa").style.opacity = (k === "cat" || k === "melt") ? 1 : 0;
+    $doc.getElementById("dnCl").style.opacity = (k === "an" || k === "melt") ? 1 : 0;
+  }
+  $doc.querySelectorAll("#slides-holder .hot").forEach(function(h){
+    h.addEventListener("click", function(){ dn(h.dataset.k, h); });
+    h.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); dn(h.dataset.k, h); } });
+  });
+
+  /* ---------- صنّف وتدرّب ---------- */
+  var CATS = ["بطارية أولية","بطارية ثانوية","خلية وقود","تحليل كهربائي"];
+  var ITEMS = [
+    ["بطارية الساعة وسماعة الأذن (الفضة)",0,"بطارية الفضة أولية: صغيرة الحجم ولا تُشحن."],
+    ["الخلية الجافة (خارصين وكربون)",0,"أولية: التفاعل فيها لا يحدث عكسيًا بسهولة."],
+    ["بطارية السيارة (المركم الرصاصي)",1,"ثانوية: تعتمد على تفاعل عكسي ويمكن شحنها."],
+    ["بطارية آلة الحلاقة (نيكل كادميوم)",1,"ثانوية: تُشحن."],
+    ["بطارية الحاسب المحمول (ليثيوم أيون)",1,"من أمثلة البطاريات الثانوية."],
+    ["تزويد سفن الفضاء بالماء والكهرباء",2,"خلية الوقود تُزوَّد بالوقود باستمرار من مصدر خارجي."],
+    ["الحصول على الألومنيوم (هول–هيرولت)",3,"تطبيق صناعي للتحليل الكهربائي."],
+    ["تنقية النحاس من الشوائب",3,"من تطبيقات التحليل الكهربائي."],
+    ["تحليل مصهور NaCl إلى Na وCl₂ (خلية داون)",3,"تفاعل غير تلقائي بمصدر كهربائي خارجي."],
+    ["تغطية ملعقة بطبقة رقيقة من فلز آخر",3,"هذا هو الطلاء بالكهرباء."],
+    ["المحلول الموصل فيها هيدروكسيد البوتاسيوم ويُزوَّد وقودها باستمرار",2,"هذه صفة خلايا الوقود."]
+  ];
+  var sortList = $doc.getElementById("sortList"), sortScore = $doc.getElementById("sortScore"), sortOk = 0;
+  function renderSort(){
+    sortOk = 0; sortScore.textContent = "0 / " + ITEMS.length; sortList.innerHTML = "";
+    ITEMS.forEach(function(it, i){
+      var card = document.createElement("div"); card.className = "sort-card";
+      card.innerHTML = '<div class="q">' + (i+1) + ' · ' + it[0] + '</div><div class="sort-opts"></div><div class="why">' + it[2] + '</div>';
+      var wrap = card.querySelector(".sort-opts");
+      CATS.forEach(function(c, k){
+        var b = document.createElement("button"); b.textContent = c;
+        b.addEventListener("click", function(){
+          if (card.classList.contains("answered")) return;
+          card.classList.add("answered");
+          Array.prototype.forEach.call(wrap.children, function(x, j){ x.disabled = true; if (j === it[1]) x.classList.add("correct"); else if (j === k) x.classList.add("wrong"); });
+          if (k === it[1]){ sortOk++; sortScore.textContent = sortOk + " / " + ITEMS.length; }
+        });
+        wrap.appendChild(b);
+      });
+      sortList.appendChild(card);
+    });
+  }
+  $doc.getElementById("sortReset").addEventListener("click", renderSort);
+  renderSort();
+  window.BattApp = { goTo: goTo, count: function(){ return slides.length; } };
+  })(battShadowRoot);
+}
+
 function initApp(){
   if(appInitialized) return;
   appInitialized = true;
@@ -6505,6 +7334,7 @@ function initApp(){
   initAcidEmbedded();
   initRedoxEmbedded();
   initElectroEmbedded();
+  initBattEmbedded();
   initCtpEmbedded();
 }
 initApp();
