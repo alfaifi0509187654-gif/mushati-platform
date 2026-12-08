@@ -91,14 +91,14 @@
 
   function root() {
     var r = document.getElementById('mxSyncHealth'); if (r) return r;
-    var anchor = document.getElementById('opsRoom') || document.getElementById('homeStats');
+    var anchor = document.getElementById('madrasatiSyncContent');
     if (!anchor || !anchor.parentNode) return null;
     r = document.createElement('section'); r.id = 'mxSyncHealth'; r.dir = 'rtl'; r.setAttribute('aria-label', 'صحة المزامنة');
     anchor.parentNode.insertBefore(r, anchor); return r;
   }
 
   function paint() {
-    var home = document.getElementById('page-home'); if (!home) return;
+    var pg = document.getElementById('page-madrasatiSync'); if (!pg) return;
     var r = root(); if (!r) return;
     r.innerHTML = build();
     var f = r.querySelector('[data-a="flush"]'), rf = r.querySelector('[data-a="refresh"]');
@@ -139,14 +139,14 @@
   var sty = document.createElement('style'); sty.textContent = css; document.head.appendChild(sty);
 
   function boot() {
-    if (typeof window.renderHome === 'function' && !window.renderHome.__msh) {
-      var orig = window.renderHome;
-      window.renderHome = function () { var r = orig.apply(this, arguments); try { setTimeout(function () { paint(); if (!D.at) load(); }, 60); } catch (e) {} return r; };
-      window.renderHome.__msh = true;
+    if (typeof window.navigate === 'function' && !window.navigate.__msh) {
+      var orig = window.navigate;
+      window.navigate = function (pg) { var r = orig.apply(this, arguments); try { if (pg === 'madrasatiSync') setTimeout(function () { paint(); if (!D.at || Date.now() - D.at > 15000) load(); }, 80); } catch (e) {} return r; };
+      window.navigate.__msh = true;
     }
     setTimeout(function () { paint(); load(); }, 3000);
     setInterval(function () {
-      var home = document.getElementById('page-home');
+      var home = document.getElementById('page-madrasatiSync');
       if (!home || !home.offsetParent) return;
       if (!document.getElementById('mxSyncHealth')) paint();
       if (Date.now() - D.at > 60000) load(); else paint();

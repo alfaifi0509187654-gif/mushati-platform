@@ -28,7 +28,10 @@ const STATE = { classes: { c1: [{ id: 's1', name: 'طالب تجريبي أ', co
   await p.evaluate(() => navigate('home')); await p.waitForTimeout(4500);
 
   // 2) البطاقات
-  assert(await p.$('#mxSyncHealth'), 'بطاقة صحة المزامنة لم تظهر');
+  assert(!(await p.$('#page-home #mxSyncHealth')), 'بطاقة صحة المزامنة يجب ألا تظهر في الرئيسية');
+  await p.evaluate(() => navigate('madrasatiSync')); await p.waitForTimeout(2500);
+  assert(await p.$('#page-madrasatiSync #mxSyncHealth'), 'بطاقة صحة المزامنة لم تظهر داخل مزامنة مدرستي');
+  await p.evaluate(() => navigate('home')); await p.waitForTimeout(1500);
   assert(await p.$('#opsRoom'), 'غرفة العمليات لم تظهر');
 
   // 3) درجة تالفة بين درجتين سليمتين
