@@ -1,4 +1,4 @@
-/* غرفة العمليات التعليمية — الصفحة الرئيسية لمنصة المشاطي
+/* منصة المشاطي (غرفة العمليات) — الصفحة الرئيسية
  * بيانات حقيقية فقط: الحالة المحلية المتزامنة + دوال المعلم الموجودة (قراءة فقط).
  * لا كتابة في قاعدة البيانات ولا تغيير في الصلاحيات. إن فشل أي جزء تظهر «غير متوفر» بدل رقم مختلق. */
 (function () {
@@ -136,7 +136,7 @@
     var partRows = stu.filter(function (r) { return r.pr != null; }), partAvg = partRows.length ? Math.round(partRows.reduce(function (a, r) { return a + r.pr; }, 0) / partRows.length) : null;
     var cu = c.cur, cuPct = pct(cu.done, cu.total);
 
-    var h = '<div class="ops-bar"><div><h2>غرفة العمليات التعليمية</h2><p>بيانات حية من قاعدة منصة المشاطي · ' + (D.at ? 'آخر تحديث ' + new Date(D.at).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }) : 'تحميل…') + (D.loading ? ' · جارٍ جلب الحضور والدرجات…' : '') + '</p></div><div class="ops-filters">' +
+    var h = '<div class="ops-bar"><div><h2>منصة المشاطي</h2><p>بيانات حية من قاعدة منصة المشاطي · ' + (D.at ? 'آخر تحديث ' + new Date(D.at).toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }) : 'تحميل…') + (D.loading ? ' · جارٍ جلب الحضور والدرجات…' : '') + '</p></div><div class="ops-filters">' +
       '<label>الفصل<select id="opsCls"><option value="all">جميع الفصول</option>' + clsKeys().map(function (k) { return '<option value="' + E(k) + '"' + (F.cls === k ? ' selected' : '') + '>شعبة ' + E(secOf(k)) + '</option>'; }).join('') + '</select></label>' +
       '<label>الفترة<select id="opsDays">' + [[7, 'آخر 7 أيام'], [30, 'آخر 30 يومًا'], [90, 'آخر 90 يومًا'], [0, 'كل الفصل']].map(function (o) { return '<option value="' + o[0] + '"' + (F.days === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<button class="ops-btn" id="opsRef">🔄 تحديث</button><button class="ops-btn ops-pri" id="opsExp">⬇️ تصدير CSV</button></div></div>';
