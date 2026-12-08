@@ -6948,6 +6948,12 @@ footer.credit{
 .wob{animation:wob 2.2s ease-in-out infinite;}
 @keyframes wob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion: reduce){.pulse,.rustspot,.wob{animation:none !important;opacity:1;}}
+
+@media (max-width:640px){
+  .diagram-wrap{padding:6px;}
+  .diagram-wrap svg{min-width:0 !important;}
+  .diagram-wrap svg text{font-size:18px !important;}
+}
 </style>
 <div class="app" dir="rtl" lang="ar">
   <div class="topbar">
@@ -7202,7 +7208,7 @@ function initBattEmbedded(){
     return '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 26 : 22) + '" fill="var(--spark)" opacity=".16"' + (on ? ' class="pulse"' : '') + '/><circle cx="' + x + '" cy="' + y + '" r="16" fill="' + (on ? 'var(--spark-soft)' : 'var(--surface)') + '" stroke="var(--spark)" stroke-width="2.5"/><path d="M' + (x - 7) + ' ' + (y + 6) + ' l7 -13 l7 13" fill="none" stroke="var(--spark)" stroke-width="2"/>';
   }
   function src(x, y){ return '<rect x="' + (x - 24) + '" y="' + (y - 15) + '" width="48" height="30" rx="6" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2.5"/>' + T(x, y + 5, "مصدر", "ar", "var(--good)", 13); }
-  function wrap(inner, label){ return '<svg viewBox="0 0 600 300" role="img" aria-label="' + label + '">' + inner + '</svg>'; }
+  function wrap(inner, label){ return '<svg viewBox="30 0 540 300" role="img" aria-label="' + label + '">' + inner + '</svg>'; }
   function lead(x1, y1, x2, y2){ return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="var(--ink-soft)" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
   var WIRE = 'fill="none" stroke="var(--ink-soft)" stroke-width="3"';
 
@@ -7215,9 +7221,9 @@ function initBattEmbedded(){
         '<rect x="214" y="94" width="172" height="152" rx="6" fill="var(--spark-soft)" opacity=".85"/>' +
         '<rect x="288" y="60" width="24" height="170" rx="4" fill="#3b3b3b"/><rect x="280" y="52" width="40" height="12" rx="3" fill="var(--ink-soft)"/>' +
         '<path d="' + path + '" ' + WIRE + '/>' + bulb(210, 40, true) + eflow(path, 5, 4.2, "var(--spark)", false) +
-        T(480, 120, "العلبة: الخارصين (أنود)", "ar", "var(--anode)", 13) + lead(402, 130, 430, 120) +
-        T(480, 180, "العجينة الموصلة", "ar", "var(--spark)", 13) + lead(386, 180, 430, 180) +
-        T(480, 230, "عمود الكربون (كاثود)", "ar", "var(--cathode)", 13) + lead(312, 215, 430, 230) +
+        T(450, 120, "العلبة: الخارصين (أنود)", "ar", "var(--anode)", 13) + lead(402, 130, 400, 120) +
+        T(450, 180, "العجينة الموصلة", "ar", "var(--spark)", 13) + lead(386, 180, 430, 180) +
+        T(450, 230, "عمود الكربون (كاثود)", "ar", "var(--cathode)", 13) + lead(312, 215, 430, 230) +
         T(300, 290, "الإلكترونات تنتقل من الخارصين عبر السلك إلى الكربون", "ar", "var(--ink-soft)", 12), "الخلية الجافة");
     },
     alk: function(){
@@ -7228,8 +7234,8 @@ function initBattEmbedded(){
         '<g fill="var(--anode)" opacity=".5"><circle cx="280" cy="120" r="3"/><circle cx="300" cy="140" r="3"/><circle cx="320" cy="115" r="3"/><circle cx="288" cy="170" r="3"/><circle cx="314" cy="190" r="3"/><circle cx="292" cy="215" r="3"/></g>' +
         '<rect x="288" y="62" width="24" height="22" rx="3" fill="var(--ink-soft)"/>' +
         '<path d="' + path + '" ' + WIRE + '/>' + bulb(210, 30, true) + eflow(path, 5, 4.2, "var(--spark)", false) +
-        T(500, 120, "المركز: مسحوق خارصين + KOH (أنود)", "ar", "var(--anode)", 13) + lead(340, 130, 410, 120) +
-        T(500, 200, "MnO₂ + KOH (كاثود)", "ar", "var(--cathode)", 13) + lead(410, 200, 430, 200) +
+        T(455, 120, "المركز: مسحوق خارصين + KOH (أنود)", "ar", "var(--anode)", 13) + lead(340, 130, 410, 120) +
+        T(455, 200, "MnO₂ + KOH (كاثود)", "ar", "var(--cathode)", 13) + lead(410, 200, 430, 200) +
         T(300, 290, "عجينة رطبة من KOH: أكثر كفاءة من الجافة", "ar", "var(--ink-soft)", 12), "البطارية القلوية");
     },
     ag: function(){
@@ -7499,7 +7505,7 @@ function initBattEmbedded(){
       '<path d="M220 80 V40 H276 M324 40 H380 V80" ' + WIRE + '/>' + src(300, 40) +
       T(220, 70, "كاثود", "ar", "var(--cathode)", 13) + T(380, 70, "أنود", "ar", "var(--anode)", 13) +
       '<g id="dnFlow" style="display:' + (dnOn ? "" : "none") + '">' + ions + eflow("M220,80 V40 H276", 2, 2.2, "var(--spark)", true) + eflow("M380,80 V40 H324", 2, 2.2, "var(--spark)", true) +
-      '<rect x="170" y="' + 160 + '" width="30" height="60" rx="6" fill="#c9ccd1" stroke="var(--cathode)" stroke-width="1.5"/>' + T(185, 205, "Na", "ar", "var(--cathode)", 14) + bub + T(500, 190, "Cl₂ ↑", "ar", "var(--anode)", 15) + '</g>' +
+      '<rect x="170" y="' + 160 + '" width="30" height="60" rx="6" fill="#c9ccd1" stroke="var(--cathode)" stroke-width="1.5"/>' + T(185, 205, "Na", "ar", "var(--cathode)", 14) + bub + T(440, 192, "Cl₂ ↑", "ar", "var(--anode)", 15) + '</g>' +
       T(260, 130, "Na⁺", "ar", "var(--cathode)", 13) + T(345, 130, "Cl⁻", "ar", "var(--anode)", 13), "خلية داون");
   }
   var dnCap = $doc.getElementById("dnCaption"), dnViz = $doc.getElementById("dnViz"), dnKey = null;
