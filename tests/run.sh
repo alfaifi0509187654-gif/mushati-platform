@@ -10,4 +10,5 @@ node homework-student.test.js
 node homework-insights.test.js
 node student-dashboard.test.js
 node year-work-accuracy.test.js
+node batt-lesson.test.js
 echo "كل الاختبارات نجحت"
