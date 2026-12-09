@@ -21,15 +21,15 @@
     '.mx-fw-dock{position:fixed;z-index:2000;right:12px;top:100px;display:flex;flex-direction:column;gap:6px;max-width:180px}',
     '.mx-fw-dock button{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;padding:8px 10px;box-shadow:0 5px 15px rgba(15,23,42,.12);cursor:pointer;text-align:right;font-size:12px}',
     '.mx-fw-dock button:hover{background:#f0fdfa;border-color:#0f766e}',
-    '.mx-fw-toggle{position:fixed;z-index:2100;right:12px;bottom:14px;border:0;border-radius:999px;background:#0f766e;color:#fff;padding:10px 14px;font-weight:800;box-shadow:0 8px 22px rgba(15,118,110,.28);cursor:pointer}',
-    '.mx-fw-count{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:#0f766e;margin-right:5px}',
+    '.mx-fw-toggle{position:fixed;z-index:2100;left:6px;top:42%;width:38px;height:38px;border:0;border-radius:50%;background:#0f766e;color:#fff;padding:0;font-size:17px;line-height:1;opacity:.82;box-shadow:0 6px 16px rgba(15,118,110,.28);cursor:pointer}.mx-fw-toggle:active{opacity:1}',
+    '.mx-fw-count{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:#0f766e;margin-right:5px}.mx-fw-toggle .mx-fw-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;font-size:10px;margin:0;border:1px solid #0f766e}.mx-fw-toggle .mx-fw-count:empty,.mx-fw-toggle .mx-fw-count[data-n="0"]{display:none}',
     '@media(max-width:700px){.mx-fw{inset:8px!important;width:auto!important;height:calc(100vh - 80px)!important;min-width:0;border-radius:12px}.mx-fw-head{height:48px}.mx-fw-btn{width:34px;height:34px}.mx-fw-dock{right:8px;top:auto;bottom:62px;max-width:calc(100vw - 16px)}}'
   ].join('');
   document.head.appendChild(style);
   var dock=document.createElement('div');dock.className='mx-fw-dock';dock.setAttribute('aria-label','الأدوات المخفية');document.body.appendChild(dock);
-  var toggle=document.createElement('button');toggle.className='mx-fw-toggle';toggle.type='button';toggle.innerHTML='إخفاء الأدوات / استرجاع الأدوات <span class="mx-fw-count">0</span>';document.body.appendChild(toggle);
+  var toggle=document.createElement('button');toggle.className='mx-fw-toggle';toggle.type='button';toggle.innerHTML='🧰<span class="mx-fw-count" data-n="0">0</span>';toggle.title='إخفاء الأدوات / استرجاع الأدوات';toggle.setAttribute('aria-label','إخفاء الأدوات / استرجاع الأدوات');document.body.appendChild(toggle);
   function count(){return hidden.size;}
-  function paintDock(){dock.innerHTML='';hidden.forEach(function(w){var b=document.createElement('button');b.type='button';b.textContent=w.title+'  ↩';b.onclick=function(){restore(w.id);};dock.appendChild(b);});toggle.querySelector('.mx-fw-count').textContent=count();toggle.style.display=windows.size||hidden.size?'block':'none';}
+  function paintDock(){dock.innerHTML='';hidden.forEach(function(w){var b=document.createElement('button');b.type='button';b.textContent=w.title+'  ↩';b.onclick=function(){restore(w.id);};dock.appendChild(b);});var cn=toggle.querySelector('.mx-fw-count');cn.textContent=count();cn.setAttribute('data-n',String(count()));toggle.style.display=windows.size||hidden.size?'block':'none';}
   function bring(w){w.el.style.zIndex=String(++z);active=w;}
   function rect(w){var r=w.el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};}
   function clamp(w){var r=rect(w),pad=8,maxL=Math.max(pad,innerWidth-r.width-pad),maxT=Math.max(pad,r.top);w.el.style.left=Math.min(Math.max(pad,r.left),maxL)+'px';w.el.style.top=Math.min(Math.max(pad,r.top),Math.max(pad,innerHeight-80))+'px';}

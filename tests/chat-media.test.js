@@ -56,8 +56,15 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     out.sentCount = sent.length; const m = sent[0] && cxMedia.parse(sent[0]); out.sentKind = m && m.k; out.sentCap = m && m.t;
     out.upHeaders = (calls.find(c => /a=up/.test(c.u)) || { h: {} }).h['x-kind'] + '|' + (calls.find(c => /a=up/.test(c.u)) || { h: {} }).h['x-conv'];
     out.chipGone = !host.querySelector('.cx-chip');
+    out.asciiHeaders = calls.every(c => Object.values(c.h).every(v => /^[\x20-\x7e]*$/.test(String(v))));
+    out.xclass = (calls.find(c => /a=up/.test(c.u)) || { h: {} }).h['x-class'];
+    // مركّب يُدرج متأخراً: يجب أن يُضبط الإرسال/المايك
+    const late = document.createElement('div'); document.body.appendChild(late); const html = __cxComposer('cxIn', false); document.getElementById('cxIn') && document.getElementById('cxIn').closest('.cx-comp').remove(); setTimeout(() => { late.innerHTML = html; }, 90); await new Promise(r => setTimeout(r, 500));
+    out.lateToggle = late.querySelector('.cx-send').style.display + '|' + late.querySelector('.cx-mic').style.display;
     return out;
   });
+  const tg = await p.evaluate(() => { const b = document.querySelector('.mx-fw-toggle'); if (!b) return null; const r = b.getBoundingClientRect(); return { w: Math.round(r.width), left: Math.round(r.left), bottomGap: innerHeight - Math.round(r.bottom), label: b.getAttribute('aria-label') }; });
+  assert.ok(tg && tg.w <= 44 && tg.left < 20 && tg.bottomGap > 150 && /الأدوات/.test(tg.label), 'زر الأدوات صغير وبعيد عن خانة الكتابة: ' + JSON.stringify(tg));
   assert.ok(r.hasBtns, 'الأزرار موجودة'); assert.strictEqual(r.emptyToggle, 'none|', 'فارغ: يظهر المايك فقط');
   assert.strictEqual(r.typingToggle, '|none', 'عند الكتابة: يظهر الإرسال فقط');
   assert.strictEqual(r.draftKept, 'مرحبا طالب', 'المسودة تبقى بعد إعادة الرسم'); assert.strictEqual(r.focusKept, 'cxIn', 'التركيز يبقى');
@@ -66,7 +73,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   assert.ok(/رسالة صوتية/.test(r.label)); assert.strictEqual(r.plainLabel, 'نص عادي'); assert.strictEqual(r.badPath, null, 'مسار غير صالح يُرفض');
   assert.ok(r.audioEl && r.signCall, 'يُعرض الصوت بعد توقيع الرابط '+JSON.stringify([r.audioEl,r.signCall,r.html]));
   assert.ok(r.chip && r.sendShown === '', 'المرفق يظهر ويُفعَّل الإرسال'); assert.strictEqual(r.sentCount, 1);
-  assert.strictEqual(r.sentKind, 'image'); assert.strictEqual(r.sentCap, 'تعليق'); assert.strictEqual(r.upHeaders, 'image|dm:s1'); assert.ok(r.chipGone);
+  assert.strictEqual(r.sentKind, 'image'); assert.strictEqual(r.sentCap, 'تعليق'); assert.strictEqual(r.upHeaders, 'image|dm:s1'); assert.ok(r.chipGone); assert.ok(r.asciiHeaders, 'ترويسات الطلب ASCII فقط'); assert.strictEqual(decodeURIComponent(r.xclass), 'g12_s1_أ'); assert.strictEqual(r.lateToggle, 'none|', 'التبديل يعمل عند الإدراج المتأخر');
   const m2 = await p.evaluate(async () => {
     const out = {}, sent = []; window.cxRawSend = v => sent.push(v);
     window.__cxCtx = () => Promise.resolve({ base: 'https://x.test', key: 'k', jwt: 'j', cls: 'c', conv: 'dm:s1' });
