@@ -15,7 +15,8 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     CD.classKey = 'g12_s1_أ'; CD.section = 'أ';
     CD.students = [{ id: 'a', name: 'طالب أ' }, { id: 'b', name: 'طالب ب' }];
     CD.state = { classes: { 'g12_s1_أ': CD.students }, sections: { g12_s1: ['أ'] }, attendance: { 'g12_s1_أ': {
-      s1: { a: { status: 'present' }, b: { status: 'absent' } }, s2: { a: { status: 'late' }, b: { status: 'early_leave' } } } } };
+      s1: { a: { status: 'present' }, b: { status: 'absent' } }, s2: { a: { status: 'late' }, b: { status: 'early_leave' } },
+      s3: { _mode: 'remote', a: { status: 'late' }, b: { status: 'absent' } } } } };
     // قاعدة واحدة: (1+0.5+0+1)/4 = 62.5% -> 63
     out.local = cdCalcAttendance(); out.localA = cdCalcStudentAttendance('a'); out.localB = cdCalcStudentAttendance('b');
     // بلا سحابة: يعرض محلي
@@ -43,7 +44,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   });
   assert.strictEqual(r.tiles, 8, 'ثمانية أيقونات متوازنة'); assert.ok(!r.hasSelfTestTile, 'فحص الأزرار ليس في الشبكة');
   assert.strictEqual(r.local, 63); assert.strictEqual(r.localA, 75); assert.strictEqual(r.localB, 50);
-  assert.strictEqual(r.noCloudSub, 'محلي'); assert.strictEqual(r.cloudAtt, '44%'); assert.ok(/red/.test(r.cloudCls)); assert.ok(/13 جلسة/.test(r.cloudSub));
+  assert.strictEqual(r.noCloudSub, 'محلي · حضوري · عن بعد 50%'); assert.strictEqual(r.cloudAtt, '44%'); assert.ok(/red/.test(r.cloudCls)); assert.ok(/13 جلسة/.test(r.cloudSub));
   assert.ok(r.notice.startsWith('|') && r.notice.includes('3') && r.notice.includes('2'), r.notice);
   assert.strictEqual(r.follow, '2|'); assert.ok(/آخر تحديث/.test(r.sync)); assert.strictEqual(r.beh, 'لا توجد بيانات');
   assert.ok(/0 من 2 طالباً لهم درجات/.test(r.ywSub), r.ywSub); assert.strictEqual(r.noticeHidden, 'none');
