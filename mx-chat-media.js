@@ -45,7 +45,7 @@
       }).then(function () { var C = archived(); C[path] = Date.now(); try { localStorage.setItem(AK, JSON.stringify(C)); } catch (e) { } }).catch(function () { });
     });
   }
-  var hT = null; new MutationObserver(function () { if (hT) return; hT = requestAnimationFrame(function () { hT = null; try { hydrate(); } catch (e) { } }); }).observe(document.documentElement, { childList: true, subtree: true });
+  var hT = null; new MutationObserver(function () { if (hT) return; hT = requestAnimationFrame(function () { hT = null; try { hydrate(); ['cxIn', 'cxsIn'].forEach(function (i) { var t = document.getElementById(i); if (t && !t.__tg) { t.__tg = 1; tg(i); } }); } catch (e) { } }); }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- مسودة الكتابة: لا تُمسح عند إعادة الرسم ---------- */
   var DR = {}, want = null;
@@ -54,7 +54,7 @@
   function setDraft(id, v) { DR[dkey(id)] = v; }
   document.addEventListener('focusin', function (e) { var t = e.target; if (t && (t.id === 'cxIn' || t.id === 'cxsIn')) want = t.id; });
   document.addEventListener('pointerdown', function (e) { var t = e.target; if (!(t && t.closest && t.closest('.cx-comp'))) want = null; }, true);
-  function after(id) { setTimeout(function () { var t = document.getElementById(id); if (!t) return; if (t.value) { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; } if (want === id && document.activeElement !== t) { try { t.focus(); var n = t.value.length; t.setSelectionRange(n, n); } catch (e) { } } tg(id); }, 0); }
+  function after(id, n) { n = n || 0; setTimeout(function () { var t = document.getElementById(id); if (!t) { if (n < 12) after(id, n + 1); return; } if (t.value) { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; } if (want === id && document.activeElement !== t) { try { t.focus(); var n = t.value.length; t.setSelectionRange(n, n); } catch (e) { } } tg(id); }, n ? 60 : 0); }
 
   /* ---------- شريط الأزرار: ➤ عند وجود نص/مرفق، والمايك عند الفراغ ---------- */
   function tg(id) {
@@ -156,7 +156,7 @@
 
   /* ---------- الإرسال ---------- */
   function upload(c, a) {
-    return fetch(c.base + '/functions/v1/mx-chat-media?a=up', { method: 'POST', headers: hdr(c, { 'Content-Type': 'application/octet-stream', 'x-kind': a.kind, 'x-ext': a.ext, 'x-class': c.cls || '', 'x-conv': c.conv }), body: a.blob })
+    return fetch(c.base + '/functions/v1/mx-chat-media?a=up', { method: 'POST', headers: hdr(c, { 'Content-Type': 'application/octet-stream', 'x-kind': a.kind, 'x-ext': a.ext, 'x-class': encodeURIComponent(c.cls || ''), 'x-conv': c.conv }), body: a.blob })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.path) { var e = new Error(j.error || 'upload'); e.code = j.error; throw e; } return j; }); });
   }
   function sendAtt(inp, caption) {
@@ -165,7 +165,7 @@
     ctx().then(function (c) { return upload(c, a); }).then(function (j) {
       var m = { k: a.kind, p: j.path, s: j.size }; if (a.secs) m.d = Math.round(a.secs); if (caption) m.t = caption.slice(0, 500);
       window.cxRawSend(MARK + JSON.stringify(m)); clear(id); inp.value = ''; setDraft(id, ''); inp.style.height = 'auto'; var lp = document.getElementById(id + 'Lp'); if (lp) lp.innerHTML = ''; tg(id);
-    }).catch(function (e) { toast(e && e.code === 'too_big' ? '⚠️ الملف كبير' : e && e.code === 'auth' ? '⚠️ انتهت الجلسة — أعد تسجيل الدخول' : '⚠️ تعذّر رفع المرفق — تحقق من الاتصال وأعد المحاولة'); })
+    }).catch(function (e) { toast(e && e.code === 'too_big' ? '⚠️ الملف كبير' : e && e.code === 'auth' ? '⚠️ انتهت الجلسة — أعد تسجيل الدخول' : '⚠️ تعذّر رفع المرفق — تحقق من الاتصال وأعد المحاولة (' + String((e && (e.code || e.message)) || 'خطأ').slice(0, 40) + ')'); })
       .then(function () { S[id].busy = false; if (comp) comp.classList.remove('up'); });
   }
   function send(inp) { if (!inp || !has(inp.id)) return false; sendAtt(inp, inp.value.trim()); return true; }
@@ -178,7 +178,7 @@
   setTimeout(purge, 20000);
 
   var css = document.createElement('style');
-  css.textContent = '.cx-comp{position:relative}.cx-plus,.cx-mic{width:44px;height:44px;border-radius:50%;flex-shrink:0;cursor:pointer;line-height:1}.cx-plus{border:1.5px solid #e2e8f0;background:#fff;color:#0f766e;font-size:26px}.cx-mic{border:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:19px}.cx-plus:active,.cx-mic:active{transform:scale(.94)}' +
+  css.textContent = '.cx-comp{position:relative}.cx-comp textarea{min-width:0;width:100%}.cx-comp>div{min-width:0}.cx-plus,.cx-mic{width:44px;height:44px;border-radius:50%;flex-shrink:0;cursor:pointer;line-height:1}.cx-plus{border:1.5px solid #e2e8f0;background:#fff;color:#0f766e;font-size:26px}.cx-mic{border:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:19px}.cx-plus:active,.cx-mic:active{transform:scale(.94)}' +
     '.cx-att{display:none}.cx-chip{display:flex;align-items:center;gap:8px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;padding:6px 8px;font-size:12.5px}.cx-chip img{width:44px;height:44px;object-fit:cover;border-radius:8px}.cx-chip .ic{width:44px;height:44px;display:grid;place-items:center;font-size:22px}.cx-chip .tx{flex:1;min-width:0;font-weight:700}.cx-chip small{display:block;color:#64748b;font-weight:500}.cx-chip button{border:none;background:none;font-size:16px;color:#64748b;padding:4px 8px}' +
     '.cx-menu{position:absolute;bottom:62px;inset-inline-start:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 12px 28px rgba(15,23,42,.18);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:30}.cx-menu button{border:none;background:none;text-align:start;font:inherit;font-weight:700;font-size:14px;padding:10px 14px;border-radius:10px;white-space:nowrap}.cx-menu button:active{background:#f1f5f9}' +
     '.cx-comp.rec>div:not(.cx-rec):not(.cx-lp){display:none!important}.cx-comp.rec .cx-lp{display:none}.cx-rec{display:flex;align-items:center;gap:10px;padding:2px 4px}.cx-rec .x{border:none;background:none;font-size:20px}.cx-rec .dot{width:10px;height:10px;border-radius:50%;background:#dc2626;animation:cxrec 1s infinite}.cx-rec .t{font:800 15px monospace;color:#1e293b}.cx-rec .h{flex:1;color:#64748b;font-size:12.5px}@keyframes cxrec{50%{opacity:.25}}' +
