@@ -1434,7 +1434,7 @@ function renderStudentSection(){
   /* عرض مساعد المعلم كمكوّن أصلي داخل المنصة — بلا iframe أو صفحة خارجية. */
   var h='';
   h+='<div class="classes-integrated-shell">';
-  h+='<div class="classes-integrated-head"><div><button class="btn btn-ghost btn-sm" onclick="closeStudentSection()">← الفصول والطلاب</button></div><div class="classes-integrated-title"><span class="classes-integrated-mark">👥</span><div><b>الفصول والطلاب</b><small>شعبة '+esc(parts.section)+' · داخل منصة المشاطي</small></div></div><div class="classes-integrated-chem">⚛ · H₂O</div></div>';
+  h+='<div class="classes-integrated-head"><div><button class="btn btn-ghost btn-sm" onclick="closeStudentSection()">← رجوع</button></div><div class="classes-integrated-chem" style="margin-inline-start:auto">⚛ · H₂O</div></div>';
   h+='<div class="classes-integrated-body"><div id="cdAssistantMount" class="cd-inline-scope" aria-label="مساعد المعلم المدمج"></div></div>';
   h+='</div>';
   el('classDetail').innerHTML=h;
@@ -4522,9 +4522,10 @@ window.mxEducationServerExtend=function(id){
 .cd-class-switcher-head .class-mark{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
 .cd-class-switcher-head strong{display:block;font-size:16px;font-weight:900}
 .cd-class-switcher-head small{display:block;margin-top:2px;font-size:11px;color:#ccfbf1;font-weight:500}
-.cd-class-options{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.cd-class-options{display:flex;flex-wrap:wrap;gap:8px}
 .cd-class-options::-webkit-scrollbar{display:none}
-.cd-class-option{min-width:92px;padding:11px 14px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.10);color:#e6fffb;font-size:14px;font-weight:900;white-space:nowrap;text-align:center}
+.cd-class-option{flex:1 1 calc(33.3% - 8px);min-width:96px;padding:10px 8px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.10);color:#e6fffb;font-size:14px;font-weight:900;white-space:nowrap;text-align:center}
+.cd-class-option small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;opacity:.8}
 .cd-class-option.active{background:#fff;color:#0f766e;border-color:#fff;box-shadow:0 5px 14px -8px rgba(0,0,0,.45)}
 .cd-class-option:active{transform:scale(.96)}
 .cd-tabs{display:flex;gap:4px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:4px;margin:0 16px 14px;overflow-x:auto;scrollbar-width:none}
@@ -4539,7 +4540,19 @@ window.mxEducationServerExtend=function(id){
 .cd-stat .lbl{font-size:11.5px;color:#6b7280;font-weight:500;margin-bottom:6px;line-height:1.35}
 .cd-stat .val{font-size:26px;font-weight:900;letter-spacing:-.5px;line-height:1;font-family:'Tajawal',monospace}
 .cd-stat .val.green{color:#16a34a}.cd-stat .val.blue{color:#2563eb}.cd-stat .val.red{color:#dc2626}.cd-stat .val.white{color:#1a1d23}
-.cd-icons-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 10px;padding:8px 14px 24px}
+.cd-notice{margin:0 16px 10px;padding:9px 12px;border-radius:11px;background:#fef3c7;border:1px solid #f59e0b55;color:#92400e;font-size:12px;font-weight:700;line-height:1.5}
+.cd-follow{margin:0 16px 12px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fdba7466}
+.cd-follow-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#9a3412;margin-bottom:8px}
+.cd-follow-head button{margin-inline-start:auto;font-size:11.5px;font-weight:800;color:#c2410c;background:none;border:none;padding:2px 4px}
+.cd-follow-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed #fdba7488;font-size:12.5px}
+.cd-follow-row .n{flex:1;min-width:0;font-weight:700;color:#1f2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-follow-row .r{font-family:monospace;font-weight:900;color:#dc2626}
+.cd-follow-row button{font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:9px;background:#ea580c;color:#fff;border:none}
+.cd-sync{margin:0 16px 10px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#6b7280;font-weight:600}
+.cd-sync button{margin-inline-start:auto;font-size:12px;font-weight:800;color:#2563eb;background:none;border:none;padding:2px 6px}
+.cd-stat .val.amber{color:#d97706}.cd-stat .val.muted{color:#9ca3af;font-size:13px;font-weight:700;line-height:1.3}
+.cd-stat .sub{display:block;margin-top:5px;font-size:10px;color:#6b7280;font-weight:600}
+.cd-icons-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px;padding:8px 14px 24px}
 .cd-icon-tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:11px 4px;border-radius:14px;transition:.2s;cursor:pointer;user-select:none;min-width:0;overflow:hidden;width:100%}
 .cd-icon-tile:active{background:#f0f1f4;transform:scale(.96)}
 .cd-icon-circle{width:64px;height:64px;border-radius:18px;background:linear-gradient(145deg,#ffffff,#e8eef2);display:flex;align-items:center;justify-content:center;font-size:31px;transition:.2s;border:2px solid #d7e2e7;box-shadow:0 5px 12px -7px rgba(15,23,42,.45);flex-shrink:0}
@@ -4624,7 +4637,7 @@ window.mxEducationServerExtend=function(id){
 </style>
 <template id="mushatiAssistantTemplate"><header class="cd-header" aria-label="التنقل الرئيسي">
   <button class="icon-btn" onclick="cdHome()" aria-label="الرئيسية" title="العودة إلى الرئيسية">🏠</button>
-  <div class="title">الفصول والطلاب<small>منصة المشاطي · أ. عبدالله الفيفي</small></div>
+  <div class="title">الفصول والطلاب<small id="cdHeaderSub">منصة المشاطي · أ. عبدالله الفيفي</small></div>
 </header>
 
 <section class="cd-class-switcher" id="cdClassSwitcher" aria-label="اختيار الفصل">
@@ -4645,21 +4658,21 @@ window.mxEducationServerExtend=function(id){
     <div class="cd-stats-card">
       <div class="cd-stat" onclick="cdOpenStatsDetail('students')"><div class="lbl">الطلاب</div><div class="val white" id="cdStatStudents">0</div></div>
       <div class="cd-stat" onclick="cdOpenStatsDetail('level')"><div class="lbl">المستوى<br>العام</div><div class="val blue" id="cdStatLevel">0%</div></div>
-      <div class="cd-stat" onclick="cdOpenStatsDetail('attendance')"><div class="lbl">الحضور<br>والغياب</div><div class="val green" id="cdStatAtt">0%</div></div>
-      <div class="cd-stat" onclick="cdOpenStatsDetail('behavior')"><div class="lbl">السلوك</div><div class="val red" id="cdStatBehavior">—</div></div>
+      <div class="cd-stat" onclick="cdOpenStatsDetail('attendance')"><div class="lbl">الحضور<br>والغياب</div><div class="val green" id="cdStatAtt">0%</div><span class="sub" id="cdStatAttSub"></span></div>
+      <div class="cd-stat" onclick="cdOpenStatsDetail('behavior')"><div class="lbl">السلوك</div><div class="val muted" id="cdStatBehavior">لا توجد بيانات</div></div>
     </div>
+    <div class="cd-sync" id="cdSyncLine"><span id="cdSyncText">جارٍ التحقق من السحابة…</span><button onclick="cdRefreshCloud()" aria-label="تحديث من السحابة">↻ تحديث</button></div>
+    <div class="cd-notice" id="cdNotice" style="display:none"></div>
+    <div class="cd-follow" id="cdFollowStrip" style="display:none"></div>
     <div class="cd-icons-grid">
       <div class="cd-icon-tile" onclick="cdAction('followups')"><div class="cd-icon-circle">📋</div><div class="lbl">المتابعات</div></div>
       <div class="cd-icon-tile" onclick="cdAction('behavior')"><div class="cd-icon-circle">⭐</div><div class="lbl">السلوك</div></div>
       <div class="cd-icon-tile" onclick="cdAction('attendance')"><div class="cd-icon-circle">✅</div><div class="lbl">الحضور والغياب</div></div>
       <div class="cd-icon-tile" onclick="cdAction('learningStyles')"><div class="cd-icon-circle">🧠</div><div class="lbl">أنماط التعلم</div></div>
       <div class="cd-icon-tile" onclick="cdAction('notes')"><div class="cd-icon-circle">📝</div><div class="lbl">الملاحظات</div></div>
-
       <div class="cd-icon-tile" onclick="cdAction('lateStudents')"><div class="cd-icon-circle">🕐</div><div class="lbl">الطلاب المتأخرون</div></div>
       <div class="cd-icon-tile" onclick="cdAction('learningLoss')"><div class="cd-icon-circle">📉</div><div class="lbl">الفاقد التعليمي</div></div>
-
-
-      <div class="cd-icon-tile" onclick="cdAction('selfTest')"><div class="cd-icon-circle">🧪</div><div class="lbl">فحص الأزرار</div></div>
+      <div class="cd-icon-tile" onclick="cdAction('tools')"><div class="cd-icon-circle">🧰</div><div class="lbl">الأدوات</div></div>
     </div>
   </section>
   <section id="cdTab-students" class="cd-tab-content" style="display:none">
@@ -4670,7 +4683,7 @@ window.mxEducationServerExtend=function(id){
   </section>
   <section id="cdTab-yearwork" class="cd-tab-content" style="display:none">
     <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;margin:0 16px 12px;overflow:hidden">
-      <div style="padding:16px 18px;display:flex;align-items:center;gap:12px"><span>🏆</span><h3 style="font-size:14.5px;font-weight:800;color:#1a1d23;flex:1">أعمال السنة</h3><span style="font-size:11.5px;color:#6b7280;font-weight:700">60 درجة</span></div>
+      <div style="padding:16px 18px;display:flex;align-items:center;gap:12px"><span>🏆</span><h3 style="font-size:14.5px;font-weight:800;color:#1a1d23;flex:1">أعمال السنة</h3><span style="font-size:11.5px;color:#6b7280;font-weight:700" id="cdYWSub">60 درجة</span></div>
       <div id="cdYearWorkBody" style="padding:14px 16px;border-top:1px solid #e5e7eb"></div>
     </div>
   </section>
@@ -4778,7 +4791,11 @@ function cdCloseModal(){
 window.cdOpenModal = cdOpenModal;
 window.cdCloseModal = cdCloseModal;
 
-function cdCalcAttendance(){var students=CD.students;var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att||!students.length)return 0;var sessions=Object.keys(att).filter(function(sid){return sid.indexOf('_')!==0;});if(!sessions.length)return 0;var present=0,total=students.length*sessions.length;students.forEach(function(st){sessions.forEach(function(sid){var rec=att[sid]&&att[sid][st.id];if(rec&&(rec.status==='present'||rec.autoRemote))present++;else if(rec&&rec.status==='late')present+=0.5;});});return total>0?Math.round((present/total)*100):0;}
+var CD_ATT_W={present:1,early_leave:1,late:0.5,late_early:0.5,absent:0};
+function cdAttPts(rec){if(!rec)return 0;if(rec.autoRemote)return 1;var w=CD_ATT_W[rec.status];return w==null?0:w;}
+function cdAttSessions(att,remote){return Object.keys(att||{}).filter(function(sid){return sid.indexOf('_')!==0&&(((att[sid]&&att[sid]._mode)==='remote')===!!remote);});}
+function cdCalcRemoteRate(){var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];var ss=cdAttSessions(att,true);if(!ss.length||!CD.students.length)return null;var n=0;CD.students.forEach(function(st){ss.forEach(function(sid){var r=att[sid]&&att[sid][st.id];if(r&&(r.autoRemote||(r.status&&r.status!=='absent')))n++;});});return Math.round(100*n/(ss.length*CD.students.length));}
+function cdCalcAttendance(){var students=CD.students;var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att||!students.length)return null;var sessions=cdAttSessions(att,false);if(!sessions.length)return null;var pts=0,total=students.length*sessions.length;students.forEach(function(st){sessions.forEach(function(sid){pts+=cdAttPts(att[sid]&&att[sid][st.id]);});});return total>0?Math.round((pts/total)*100):null;}
 function cdCalcBehavior(){var beh=CD.state&&CD.state.behavior&&CD.state.behavior[CD.classKey];if(!beh)return null;var pos=0,neg=0;Object.keys(beh).forEach(function(sid){Object.keys(beh[sid]||{}).forEach(function(stid){(beh[sid][stid]||[]).forEach(function(x){if(x.delta>0)pos++;else if(x.delta<0)neg++;});});});var total=pos+neg;if(total===0)return null;return Math.round((pos/total)*100);}
 function cdCalcLevel(){if(!CD.students.length)return 0;var total=0;CD.students.forEach(function(st){total+=cdCalcStudentYearWork(st.id).shownPercent||0;});return Math.round(total/CD.students.length);}
 function cdCalcFinalScore(stid){var rec=CD.state&&CD.state.finalExams&&CD.state.finalExams[CD.classKey]&&CD.state.finalExams[CD.classKey][stid];if(!rec)return{value:null,percent:null};return{value:rec.value,percent:Math.round((rec.value/(rec.max||100))*100)};}
@@ -4834,12 +4851,12 @@ function cdCalcStudentYearWork(stid){
   var totalMax=ywMax+finalMax;var totalScore=ywScore+finalScore;var totalPct=totalMax>0?Math.round((totalScore/totalMax)*100):0;
   var grade='—';
   if(totalPct>=90)grade='ممتاز';else if(totalPct>=80)grade='جيد جداً';else if(totalPct>=70)grade='جيد';else if(totalPct>=60)grade='مقبول';else if(totalPct>0)grade='ضعيف';
-  return{yearWorkPercent:ywPct,ywScore:ywScore,ywPoints:Math.round(ywScore*100)/100,ywMax:ywMax,finalPercent:fe.percent,percent:totalPct,shownPercent:fe.percent==null?ywPct:totalPct,examTaken:ex.points!=null,grade:grade};
+  return{parts:{participation:partPct,homework:hwPct==null||isNaN(hwPct)?null:hwPct,exams:exPct==null||isNaN(exPct)?null:exPct,research:resPct,worksheets:wsPct,activity:actPct},weights:w,yearWorkPercent:ywPct,ywScore:ywScore,ywPoints:Math.round(ywScore*100)/100,ywMax:ywMax,finalPercent:fe.percent,percent:totalPct,shownPercent:fe.percent==null?ywPct:totalPct,examTaken:ex.points!=null,grade:grade};
 }
-function cdCalcStudentAttendance(stid){var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att)return 0;var sessions=Object.keys(att).filter(function(sid){return sid.indexOf('_')!==0;});if(!sessions.length)return 0;var present=0; sessions.forEach(function(sid){var rec=att[sid]&&att[sid][stid];if(rec&&(rec.status==='present'||rec.autoRemote))present++;else if(rec&&rec.status==='late')present+=0.5;});return Math.round((present/sessions.length)*100);}
+function cdCalcStudentAttendance(stid){var att=CD.state&&CD.state.attendance&&CD.state.attendance[CD.classKey];if(!att)return 0;var sessions=cdAttSessions(att,false);if(!sessions.length)return 0;var pts=0;sessions.forEach(function(sid){pts+=cdAttPts(att[sid]&&att[sid][stid]);});return Math.round((pts/sessions.length)*100);}
 function cdBehaviorSummary(){var beh=CD.state&&CD.state.behavior&&CD.state.behavior[CD.classKey];if(!beh)return{pos:0,neg:0,total:0,sessions:0};var pos=0,neg=0;Object.keys(beh).forEach(function(sid){Object.keys(beh[sid]||{}).forEach(function(stid){(beh[sid][stid]||[]).forEach(function(x){if(x.delta>0)pos++;else if(x.delta<0)neg++;});});});return{pos:pos,neg:neg,total:pos+neg,sessions:Object.keys(beh).length};}
 
-function cdRenderHeader(){if(!CD.section)return;var title=cdEl('cdClassTitle'),name=cdEl('cdClassName');if(title)title.textContent='ثالث ثانوي / '+CD.section;if(name)name.textContent='كيمياء 3 · CHM 301';}
+function cdRenderHeader(){if(!CD.section)return;var title=cdEl('cdClassTitle'),name=cdEl('cdClassName');if(title)title.textContent='ثالث ثانوي / '+CD.section;if(name)name.textContent='كيمياء 3 · CHM 301';var hs=cdEl('cdHeaderSub');if(hs)hs.textContent='ثالث ثانوي / '+CD.section+' · كيمياء 3';}
 function cdGetAvailableClassKeys(){
   var keys=[],sections=CD.state&&CD.state.sections&&CD.state.sections.g12_s1;
   if(Array.isArray(sections))sections.forEach(function(sec){var key='g12_s1_'+sec;if(CD.state.classes&&CD.state.classes[key])keys.push(key);});
@@ -4850,9 +4867,10 @@ function cdGetAvailableClassKeys(){
 function cdClassLabel(classKey){var parts=String(classKey||'').split('_'),sec=parts.length>2?parts.slice(2).join('_'):classKey;return '3 ثانوي '+sec;}
 function cdSwitchClass(classKey){if(!classKey||classKey===CD.classKey)return;try{sessionStorage.setItem('cd_active_class',classKey);}catch(e){}if(window.openStudentSection){window.openStudentSection(classKey);return;}location.href='index.html?class='+encodeURIComponent(classKey);}
 window.cdSwitchClass=cdSwitchClass;
+function cdLocalCount(key){return ((CD.state&&CD.state.classes&&CD.state.classes[key])||[]).filter(function(x){return !isArchivedStudent(x)&&!x.demo;}).length;}
 function cdRenderClassSwitcher(){
   var box=cdEl('cdClassOptions'),hint=cdEl('cdClassSwitcherHint');if(!box||!CD.state)return;
-  var keys=cdGetAvailableClassKeys(),h='';keys.forEach(function(key){var label=cdClassLabel(key);h+='<button class="cd-class-option'+(key===CD.classKey?' active':'')+'" onclick="cdSwitchClass(\''+cdEsc(key)+'\')" aria-label="فتح '+cdEsc(label)+'">'+cdEsc(label)+'</button>';});
+  var keys=cdGetAvailableClassKeys(),h='';keys.forEach(function(key){var label=cdClassLabel(key);var n=cdLocalCount(key);h+='<button class="cd-class-option'+(key===CD.classKey?' active':'')+'" onclick="cdSwitchClass(\''+cdEsc(key)+'\')" aria-label="فتح '+cdEsc(label)+'">'+cdEsc(label)+'<small>'+n+' طالباً</small></button>';});
   box.innerHTML=h;
   if(hint)hint.textContent='الشعبة الحالية: 3 ثانوي '+(CD.section||'—')+' · '+CD.students.length+' طالب';
 }
@@ -4862,12 +4880,42 @@ function cdSetYearWorkClass(classKey){
   cdRenderHeader();cdRenderClassSwitcher();cdRenderStats();cdRenderStudentsTab();cdRenderYearWorkTab();cdSwitchTab('yearwork');
 }
 window.cdSetYearWorkClass=cdSetYearWorkClass;
+function cdAttGrade(p){return p==null?'muted':p>=85?'green':p>=70?'amber':'red';}
+function cdLoadCloudOverview(force){
+  if(!CD.classKey||CD._cloudLoading)return;if(!force&&CD.cloudFor===CD.classKey)return;
+  var key=CD.classKey;CD._cloudLoading=true;
+  cdCloudRpc('mx_t_class_overview',{p_class_key:key}).then(function(r){if(r&&!r.error){CD.cloud=r;CD.cloudErr=null;}else{CD.cloud=null;CD.cloudErr=(r&&r.error)||'تعذر القراءة';}}).catch(function(e){CD.cloud=null;CD.cloudErr=(e&&e.message)||'غير متصل';}).then(function(){CD._cloudLoading=false;CD.cloudFor=key;if(key===CD.classKey)cdRenderStats();});
+}
+function cdRefreshCloud(){CD.cloudFor=null;var t=cdEl('cdSyncText');if(t)t.textContent='جارٍ التحديث…';cdLoadCloudOverview(true);}
+window.cdRefreshCloud=cdRefreshCloud;
+function cdFollowList(){
+  if(CD.cloud&&CD.cloud.needs_follow_up)return CD.cloud.needs_follow_up.map(function(x){var m=CD.students.filter(function(st){return st.id===x.student_id||st.studentId===x.student_id||st.name===x.name;})[0];return{id:m?m.id:null,name:x.name,rate:x.rate,absent:x.absent};});
+  return CD.students.map(function(st){return{id:st.id,name:st.name,rate:cdCalcStudentAttendance(st.id),absent:null};}).filter(function(x){return x.rate<75&&cdCalcAttendance()!=null&&cdAttSessions(CD.state.attendance[CD.classKey],false).length>=3;}).sort(function(a,b){return a.rate-b.rate;});
+}
+function cdFollowOpen(id){if(id){cdOpenStudent(id);}else{cdAction('followups');}}
+window.cdFollowOpen=cdFollowOpen;
+function cdOpenFollowAll(){var l=cdFollowList(),h='<div style="font-size:12.5px;color:#6b7280;font-weight:700;margin-bottom:10px">طلاب نسبة حضورهم الحضوري أقل من 75% (بعد 3 جلسات) أو غيابهم 3 مرات فأكثر ('+l.length+')</div>';l.forEach(function(x,i){h+='<div class="cd-follow-row"><span class="n">'+(i+1)+'. '+cdEsc(x.name)+'</span><span class="r">'+(x.rate==null?x.absent+' غياب':x.rate+'%')+'</span><button onclick="cdCloseModal();cdFollowOpen('+(x.id?"'"+cdEsc(x.id)+"'":'null')+')">فتح</button></div>';});cdOpenModal('يحتاج متابعة',h);}
+window.cdOpenFollowAll=cdOpenFollowAll;
 function cdRenderStats(){
-  cdEl('cdStatStudents').textContent=CD.students.length;
+  var localN=CD.students.length,cl=CD.cloud;
+  cdEl('cdStatStudents').textContent=localN;
   cdEl('cdStatLevel').textContent=cdCalcLevel()+'%';
-  cdEl('cdStatAtt').textContent=cdCalcAttendance()+'%';
-  var bv=cdCalcBehavior();cdEl('cdStatBehavior').textContent=(bv===null?'—':bv+'%');
-  if(cdEl('cdTabBadge1')){var withYW=0;CD.students.forEach(function(st){if(cdCalcStudentYearWork(st.id).yearWorkPercent>0)withYW++;});cdEl('cdTabBadge1').textContent=withYW;}
+  /* الحضور: السحابة هي المصدر؛ المحلي احتياطي بقاعدة أوزان واحدة */
+  var a=cdEl('cdStatAtt'),sub=cdEl('cdStatAttSub'),rate,src;
+  var rr=(cl&&cl.remote_rate!=null)?cl.remote_rate:cdCalcRemoteRate();if(cl&&cl.rate!=null){rate=cl.rate;src='☁ '+cl.sessions+' جلسة حضورية';}else{rate=cdCalcAttendance();src=rate==null?'':'محلي · حضوري';}if(rr!=null)src+=(src?' · ':'')+'عن بعد '+rr+'%';
+  a.className='val '+cdAttGrade(rate);a.textContent=rate==null?'لا توجد بيانات':rate+'%';if(rate==null)a.className='val muted';
+  if(sub)sub.textContent=src;
+  var bv=cdCalcBehavior(),b=cdEl('cdStatBehavior');if(bv===null){b.className='val muted';b.textContent='لا توجد بيانات';}else{b.className='val '+(bv>=70?'green':bv>=50?'amber':'red');b.textContent=bv+'%';}
+  var withYW=0;CD.students.forEach(function(st){if(cdCalcStudentYearWork(st.id).yearWorkPercent>0)withYW++;});
+  if(cdEl('cdTabBadge1')){cdEl('cdTabBadge1').textContent=withYW;cdEl('cdTabBadge1').title=withYW+' من '+localN+' طالباً لهم درجات';}
+  if(cdEl('cdYWSub'))cdEl('cdYWSub').textContent='60 درجة · '+withYW+' من '+localN+' طالباً لهم درجات';
+  /* مقارنة العدد */
+  var nt=cdEl('cdNotice');if(nt){if(cl&&cl.students!==localN){nt.style.display='';nt.textContent='⚠ عدد الطلاب في السحابة '+cl.students+' وفي هذا الجهاز '+localN+' — قد تحتاج مزامنة أو مراجعة الأسماء.';}else nt.style.display='none';}
+  /* شريط المتابعة */
+  var fs=cdEl('cdFollowStrip');if(fs){var fl=cdFollowList();if(!fl.length){fs.style.display='none';}else{fs.style.display='';var h='<div class="cd-follow-head">⚠ يحتاج متابعة ('+fl.length+')<button onclick="cdOpenFollowAll()">عرض الكل ›</button></div>';fl.slice(0,3).forEach(function(x){h+='<div class="cd-follow-row"><span class="n">'+cdEsc(x.name)+'</span><span class="r">'+(x.rate==null?x.absent+' غياب':x.rate+'%')+'</span><button onclick="cdFollowOpen('+(x.id?"'"+cdEsc(x.id)+"'":'null')+')">متابعة</button></div>';});fs.innerHTML=h;}}
+  /* آخر تحديث */
+  var st=cdEl('cdSyncText');if(st){if(cl&&cl.at)st.textContent='☁ آخر تحديث من السحابة: '+cdRiyadhDateTime(cl.at).slice(11,16)+' ('+cdRiyadhDateTime(cl.at).slice(0,10)+')';else if(CD._cloudLoading)st.textContent='جارٍ التحقق من السحابة…';else st.textContent='تعذّر الاتصال بالسحابة — الأرقام من هذا الجهاز'+(CD.cloudErr?' ('+cdEsc(CD.cloudErr)+')':'');}
+  cdLoadCloudOverview(false);
 }
 function cdRenderStudentsTab(){
   var body=cdEl('cdStudentsListBody');if(!body)return;
@@ -5214,21 +5262,27 @@ function cdOpenStatsDetail(type){
     students.forEach(function(st,i){h+='<div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px;border-bottom:1px dashed #e5e7eb"><span>'+(i+1)+'. '+cdEsc(st.name)+'</span><b style="font-family:monospace;color:#2563eb">'+cdEsc(st.studentId||'—')+'</b></div>';});
   }else if(type==='level'){
     var lvl=cdCalcLevel();
-    h='<div style="text-align:center;padding:20px 0"><div style="font-size:60px;color:#2563eb;font-weight:900;font-family:monospace">'+lvl+'%</div><div style="font-size:13px;color:#6b7280;font-weight:700;margin-top:8px">متوسط المستوى العام</div></div><h4>📊 توزيع المستويات</h4>';
+    h='<div style="text-align:center;padding:20px 0"><div style="font-size:60px;color:#2563eb;font-weight:900;font-family:monospace">'+lvl+'%</div><div style="font-size:13px;color:#6b7280;font-weight:700;margin-top:8px">متوسط المستوى العام لأعمال السنة</div></div><h4>🧩 مكوّنات المستوى</h4>';
+    var names={participation:'المشاركة',homework:'الواجبات',exams:'الاختبارات',research:'البحوث',worksheets:'أوراق العمل',activity:'الأنشطة'},acc={};
+    students.forEach(function(st){var y=cdCalcStudentYearWork(st.id);Object.keys(names).forEach(function(k){var v=y.parts&&y.parts[k];if(v!=null&&!isNaN(v)){(acc[k]=acc[k]||[]).push(v);}});});
+    var w0=(CD.state&&CD.state.yearWorkWeights)||{participation:10,homework:10,research:10,exams:15,activity:5,worksheets:10};
+    Object.keys(names).forEach(function(k){var arr=acc[k]||[],avg=arr.length?Math.round(arr.reduce(function(x,y){return x+y;},0)/arr.length):null;h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:12.5px;border-bottom:1px dashed #e5e7eb"><span>'+names[k]+' <span style="color:#9ca3af;font-size:11px">(من '+(w0[k]||0)+' درجة)</span></span><b style="font-family:monospace;color:'+(avg==null?'#9ca3af':'#2563eb')+'">'+(avg==null?'لا درجات':avg+'% · '+arr.length+' طالباً')+'</b></div>';});
+    h+='<h4 style="margin-top:14px">📊 توزيع التقديرات</h4>';
     var dist={'ممتاز':0,'جيد جداً':0,'جيد':0,'مقبول':0,'ضعيف':0};students.forEach(function(st){var g=cdCalcStudentYearWork(st.id).grade;if(dist[g]!==undefined)dist[g]++;});
     Object.keys(dist).forEach(function(k){h+='<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px"><span>'+k+'</span><b style="font-family:monospace;color:#2563eb">'+dist[k]+'</b></div>';});
   }else if(type==='attendance'){
-    var att=cdCalcAttendance();
-    h='<div style="text-align:center;padding:20px 0"><div style="font-size:60px;color:#16a34a;font-weight:900;font-family:monospace">'+att+'%</div><div style="font-size:13px;color:#6b7280;font-weight:700;margin-top:8px">متوسط الحضور العام</div></div><h4>👤 أعلى الطلاب حضوراً</h4>';
-    var list=students.map(function(st){return{st:st,att:cdCalcStudentAttendance(st.id)};}).sort(function(a,b){return b.att-a.att;}).slice(0,10);
-    list.forEach(function(x,i){h+='<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:12.5px;border-bottom:1px dashed #e5e7eb"><span>'+(i+1)+'. '+cdEsc(x.st.name)+'</span><b style="font-family:monospace;color:#16a34a">'+x.att+'%</b></div>';});
+    var cl=CD.cloud,att=(cl&&cl.rate!=null)?cl.rate:cdCalcAttendance();
+    h='<div style="text-align:center;padding:20px 0"><div style="font-size:60px;color:'+(att==null?'#9ca3af':att>=85?'#16a34a':att>=70?'#d97706':'#dc2626')+';font-weight:900;font-family:monospace">'+(att==null?'—':att+'%')+'</div><div style="font-size:13px;color:#6b7280;font-weight:700;margin-top:8px">متوسط الحضور '+(cl&&cl.rate!=null?'(السحابة · '+cl.sessions+' جلسة)':'(هذا الجهاز)')+'</div><div style="font-size:11px;color:#9ca3af;margin-top:6px">الأوزان للحضوري والمجموعات فقط: حاضر=1 · خروج مبكر=1 · متأخر=0.5 · متأخر وخروج مبكر=0.5 · غائب=0. الحضور عن بعد لا يُوزَن (حضر/غاب)'+((cl&&cl.remote_rate!=null)?' ويبلغ '+cl.remote_rate+'%':'')+'.</div></div>';
+    if(cl&&cl.by_status){var lbl={present:'حاضر',late:'متأخر',late_early:'متأخر وخروج مبكر',early_leave:'خروج مبكر',absent:'غائب'};h+='<h4>📋 السجلات</h4>';Object.keys(lbl).forEach(function(k){h+='<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px"><span>'+lbl[k]+'</span><b style="font-family:monospace">'+(cl.by_status[k]||0)+'</b></div>';});}
+    h+='<h4 style="margin-top:14px">👤 الأقل حضوراً</h4>';
+    cdFollowList().slice(0,10).forEach(function(x,i){h+='<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:12.5px;border-bottom:1px dashed #e5e7eb"><span>'+(i+1)+'. '+cdEsc(x.name)+'</span><b style="font-family:monospace;color:#dc2626">'+(x.rate==null?x.absent+' غياب':x.rate+'%')+'</b></div>';});
   }else if(type==='behavior'){
     var s=cdBehaviorSummary();
     h='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><div style="background:#dcfce7;border:1px solid #16a34a44;border-radius:12px;padding:16px;text-align:center"><div style="font-size:34px;font-weight:900;color:#16a34a;font-family:monospace">'+s.pos+'</div><div style="font-size:11.5px;color:#166534;font-weight:700;margin-top:4px">سلوك إيجابي</div></div><div style="background:#fee2e2;border:1px solid #dc262644;border-radius:12px;padding:16px;text-align:center"><div style="font-size:34px;font-weight:900;color:#dc2626;font-family:monospace">'+s.neg+'</div><div style="font-size:11.5px;color:#991b1b;font-weight:700;margin-top:4px">سلوك سلبي</div></div></div>';
     if(s.total===0)h+='<div style="text-align:center;color:#9ca3af;font-size:12.5px">لا توجد سجلات سلوك بعد</div>';
     else h+='<div style="text-align:center;color:#6b7280;font-size:12.5px">إجمالي السجلات: '+s.total+' موزّعة على '+s.sessions+' جلسة</div>';
   }
-  cdOpenModal('تفاصيل — '+type,h);
+  cdOpenModal({students:'الطلاب',level:'المستوى العام',attendance:'الحضور والغياب',behavior:'السلوك'}[type]||type,h);
 }
 window.cdOpenStatsDetail=cdOpenStatsDetail;
 
@@ -5408,7 +5462,7 @@ var CD_LADDER={progress:0};
 var CD_MONSTER={timeLeft:0,hp:100,interval:null};
 var CD_WHEEL={spinning:false};
 var CD_CHEST_PRIZES=[];
-function cdTools(){var h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px">';h+=cdToolTile('⏱️','المؤقت','timer');h+=cdToolTile('🖍️','السبورة','whiteboard');h+=cdToolTile('🔥','الاستمرارية','streak');h+=cdToolTile('🏆','الشرف','honor');h+=cdToolTile('🔊','الهدوء','quiet');h+=cdToolTile('✋','التصويت','vote');h+=cdToolTile('❓','ماذا نفعل؟','whatdo');h+='</div><div style="height:1px;background:#e5e7eb;margin:14px 0"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';h+=cdGameCard('🎡','عجلة','عشوائي','wheel','#a855f7');h+=cdGameCard('👥','طالبين','ثنائي','pairs','#2563eb');h+=cdGameCard('🪜','السلم','تسلّق','ladder','#d97706');h+=cdGameCard('🎯','المسابقة','حروف','quiz','#16a34a');h+=cdGameCard('💣','قنبلة','أجب','bomb','#dc2626');h+=cdGameCard('👾','الوحش','تحدّي','monster','#a855f7');h+=cdGameCard('🪑','الكرسي','خمّن','chair','#ea580c');h+=cdGameCard('⏰','الستين','60','sixty','#2563eb');h+=cdGameCard('⚖️','الميزان','خطأ','balance','#16a34a');h+=cdGameCard('🏎️','السباق','اعبر','race','#dc2626');h+=cdGameCard('💎','الكنز','صناديق','chests','#d97706');h+='</div>';cdOpenModal('أدوات',h);}
+function cdTools(){var h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px">';h+=cdToolTile('⏱️','المؤقت','timer');h+=cdToolTile('🖍️','السبورة','whiteboard');h+=cdToolTile('🔥','الاستمرارية','streak');h+=cdToolTile('🏆','الشرف','honor');h+=cdToolTile('🔊','الهدوء','quiet');h+=cdToolTile('✋','التصويت','vote');h+=cdToolTile('❓','ماذا نفعل؟','whatdo');h+='</div><div style="height:1px;background:#e5e7eb;margin:14px 0"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';h+=cdGameCard('🎡','عجلة','عشوائي','wheel','#a855f7');h+=cdGameCard('👥','طالبين','ثنائي','pairs','#2563eb');h+=cdGameCard('🪜','السلم','تسلّق','ladder','#d97706');h+=cdGameCard('🎯','المسابقة','حروف','quiz','#16a34a');h+=cdGameCard('💣','قنبلة','أجب','bomb','#dc2626');h+=cdGameCard('👾','الوحش','تحدّي','monster','#a855f7');h+=cdGameCard('🪑','الكرسي','خمّن','chair','#ea580c');h+=cdGameCard('⏰','الستين','60','sixty','#2563eb');h+=cdGameCard('⚖️','الميزان','خطأ','balance','#16a34a');h+=cdGameCard('🏎️','السباق','اعبر','race','#dc2626');h+=cdGameCard('💎','الكنز','صناديق','chests','#d97706');h+='</div><div style="text-align:center;margin-top:16px"><button onclick="cdAction(\'selfTest\')" style="font-size:11.5px;color:#6b7280;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:9px;padding:7px 12px;font-weight:700">🧪 فحص الأزرار (للمطوّر)</button></div>';cdOpenModal('أدوات',h);}
 function cdToolTile(icon,label,key){return '<div onclick="cdToolAction(\''+key+'\')" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:11px;cursor:pointer"><div style="font-size:26px">'+icon+'</div><div style="font-size:11px;color:#4b5563;font-weight:700;text-align:center">'+label+'</div></div>';}
 function cdGameCard(icon,label,desc,key,color){return '<div onclick="cdGameOpen(\''+key+'\')" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:70px"><div style="width:42px;height:42px;border-radius:50%;background:'+color+'22;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">'+icon+'</div><div style="flex:1;min-width:0"><div style="font-size:12.5px;color:#1a1d23;font-weight:700">'+label+'</div><div style="font-size:10.5px;color:#6b7280;margin-top:2px">'+desc+'</div></div></div>';}
 function cdToolAction(key){switch(key){case 'timer':return cdGameTimer();case 'whiteboard':return cdWhiteboard();case 'streak':return cdGameStreak();case 'honor':return cdGameHonor();case 'quiet':return cdGameQuiet();case 'vote':return cdGameVote();case 'whatdo':return cdGameWhatDo();}}
