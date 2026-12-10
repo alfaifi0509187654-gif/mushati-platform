@@ -19,6 +19,12 @@
     return ctx().then(function (c) { return fetch(c.base + '/functions/v1/mx-chat-media?a=sign&path=' + encodeURIComponent(path), { headers: hdr(c) }); })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.error || 'gone'); urls[path] = { url: j.url, exp: Date.now() + 50 * 60000 }; return j.url; }); });
   }
+  /* حذف ملفات المرفقات بعد حذف رسائلها (الخادم لا يحذف ملفاً ما دامت رسالة تشير إليه) */
+  function rm(bodies) {
+    var paths = (bodies || []).map(function (b) { var m = parse(b); return m && m.p; }).filter(Boolean); if (!paths.length) return Promise.resolve(0);
+    return ctx().then(function (c) { return fetch(c.base + '/functions/v1/mx-chat-media?a=rm', { method: 'POST', headers: hdr(c, { 'Content-Type': 'application/json' }), body: JSON.stringify({ paths: paths }) }); })
+      .then(function (r) { return r.json(); }).then(function (j) { paths.forEach(function (p) { delete urls[p]; }); return j.removed || 0; }).catch(function () { return 0; });
+  }
   function hydrate() {
     var list = document.querySelectorAll('.cx-md:not([data-h])'); if (!list.length) return;
     Array.prototype.forEach.call(list, function (el) {
@@ -133,12 +139,13 @@
   function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function mic(id) {
     if (rec) return; if (!navigator.mediaDevices || !window.MediaRecorder) return toast('⚠️ المتصفح لا يدعم التسجيل الصوتي');
+    try { if (!localStorage.getItem('mx_mic_beta')) { localStorage.setItem('mx_mic_beta', '1'); toast('🧪 الرسائل الصوتية ميزة تجريبية — قد لا تعمل على بعض الأجهزة، ويمكنك حذف أي رسالة بعد إرسالها'); } } catch (e) { }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       var mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || '';
       var mr = new MediaRecorder(stream, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }), parts = [], t0 = Date.now(), comp = document.getElementById(id) && document.getElementById(id).closest('.cx-comp');
       rec = { id: id, mr: mr, stream: stream, parts: parts, t0: t0, mt: mr.mimeType || mt || 'audio/webm', cancelled: false };
       mr.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
-      if (comp) comp.classList.add('rec'); var bar = document.createElement('div'); bar.className = 'cx-rec'; bar.innerHTML = '<button type="button" class="x" aria-label="إلغاء" onclick="cxMedia.recCancel()">🗑</button><span class="dot"></span><span class="t" id="cxRecT">0:00</span><span class="h">يتم التسجيل…</span><button type="button" class="cx-send" aria-label="إرسال" onclick="cxMedia.recSend()">➤</button>'; if (comp) comp.appendChild(bar);
+      if (comp) comp.classList.add('rec'); var bar = document.createElement('div'); bar.className = 'cx-rec'; bar.innerHTML = '<button type="button" class="x" aria-label="إلغاء" onclick="cxMedia.recCancel()">🗑</button><span class="dot"></span><span class="t" id="cxRecT">0:00</span><span class="h">يتم التسجيل… <b class="cx-beta">تجريبي</b></span><button type="button" class="cx-send" aria-label="إرسال" onclick="cxMedia.recSend()">➤</button>'; if (comp) comp.appendChild(bar);
       rec.tick = setInterval(function () { var s = (Date.now() - t0) / 1000, e = document.getElementById('cxRecT'); if (e) e.textContent = fmt(s); if (s >= MAXA) recSend(); }, 250);
       mr.start(1000);
     }).catch(function () { toast('⚠️ لم يُسمح باستخدام المايك — فعّل الإذن من إعدادات المتصفح'); });
@@ -178,11 +185,11 @@
   setTimeout(purge, 20000);
 
   var css = document.createElement('style');
-  css.textContent = '.cx-comp{position:relative}.cx-comp textarea{min-width:0;width:100%}.cx-comp>div{min-width:0}.cx-plus,.cx-mic{width:44px;height:44px;border-radius:50%;flex-shrink:0;cursor:pointer;line-height:1}.cx-plus{border:1.5px solid #e2e8f0;background:#fff;color:#0f766e;font-size:26px}.cx-mic{border:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:19px}.cx-plus:active,.cx-mic:active{transform:scale(.94)}' +
+  css.textContent = '.cx-del{font-size:12px;opacity:.45;text-decoration:none;margin-inline-end:4px}.cx-del:hover,.cx-del:active{opacity:1}.cx-delc{border:1px solid #fecaca;background:#fff1f2;color:#b91c1c;font:inherit;font-weight:800;font-size:12px;border-radius:10px;padding:6px 10px;cursor:pointer;white-space:nowrap}' + '.cx-mic{position:relative}.cx-mic::after{content:"تجريبي";position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#fff;font-size:11px;font-weight:800;line-height:1;padding:3px 7px;border-radius:9px;white-space:nowrap;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.cx-beta{background:#f59e0b;color:#fff;font-size:12px;padding:2px 8px;border-radius:8px;margin-inline-start:4px}' + '.cx-comp{position:relative}.cx-comp textarea{min-width:0;width:100%}.cx-comp>div{min-width:0}.cx-plus,.cx-mic{width:44px;height:44px;border-radius:50%;flex-shrink:0;cursor:pointer;line-height:1}.cx-plus{border:1.5px solid #e2e8f0;background:#fff;color:#0f766e;font-size:26px}.cx-mic{border:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-size:19px}.cx-plus:active,.cx-mic:active{transform:scale(.94)}' +
     '.cx-att{display:none}.cx-chip{display:flex;align-items:center;gap:8px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;padding:6px 8px;font-size:12.5px}.cx-chip img{width:44px;height:44px;object-fit:cover;border-radius:8px}.cx-chip .ic{width:44px;height:44px;display:grid;place-items:center;font-size:22px}.cx-chip .tx{flex:1;min-width:0;font-weight:700}.cx-chip small{display:block;color:#64748b;font-weight:500}.cx-chip button{border:none;background:none;font-size:16px;color:#64748b;padding:4px 8px}' +
     '.cx-menu{position:absolute;bottom:62px;inset-inline-start:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 12px 28px rgba(15,23,42,.18);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:30}.cx-menu button{border:none;background:none;text-align:start;font:inherit;font-weight:700;font-size:14px;padding:10px 14px;border-radius:10px;white-space:nowrap}.cx-menu button:active{background:#f1f5f9}' +
     '.cx-comp.rec>div:not(.cx-rec):not(.cx-lp){display:none!important}.cx-comp.rec .cx-lp{display:none}.cx-rec{display:flex;align-items:center;gap:10px;padding:2px 4px}.cx-rec .x{border:none;background:none;font-size:20px}.cx-rec .dot{width:10px;height:10px;border-radius:50%;background:#dc2626;animation:cxrec 1s infinite}.cx-rec .t{font:800 15px monospace;color:#1e293b}.cx-rec .h{flex:1;color:#64748b;font-size:12.5px}@keyframes cxrec{50%{opacity:.25}}' +
     '.cx-comp.up{opacity:.7;pointer-events:none}.cx-md img{display:block;max-width:240px;max-height:240px;border-radius:12px;cursor:zoom-in}.cx-md video{display:block;max-width:240px;max-height:300px;border-radius:12px}.cx-md audio{display:block;width:230px;max-width:100%;height:38px}.cx-mdp{font-size:12.5px;color:#64748b}@media(prefers-reduced-motion:reduce){.cx-rec .dot{animation:none}}';
   document.head.appendChild(css);
-  window.cxMedia = { body: body, label: label, parse: parse, draft: draft, setDraft: setDraft, after: after, tg: tg, has: has, plus: plus, clear: clear, mic: mic, recCancel: recCancel, recSend: recSend, send: send, hydrate: hydrate, esc: esc };
+  window.cxMedia = { body: body, label: label, parse: parse, draft: draft, setDraft: setDraft, after: after, tg: tg, has: has, plus: plus, clear: clear, mic: mic, recCancel: recCancel, recSend: recSend, send: send, rm: rm, hydrate: hydrate, esc: esc };
 })();
