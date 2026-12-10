@@ -1,0 +1,3 @@
+-- حذف الرسائل (مطبّق في Supabase 2026-12-10): جدول mx_msg_tomb + دوال mx_t_delete_msg / mx_s_delete_msg / mx_t_delete_conv / mx_media_in_use
+-- وتحديث mx_t_messages / mx_s_messages لإرجاع المفتاح deleted. نسخة احتياطية: mx_messages_bk_20261210
+-- الدوال الكاملة محفوظة في قاعدة البيانات (pg_get_functiondef).

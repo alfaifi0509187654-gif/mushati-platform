@@ -89,6 +89,18 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     out.cancelled = !host.querySelector('.cx-rec') && sent.length === 1; return out;
   });
   assert.ok(m2.recBar && m2.hidden === 'none', 'شريط التسجيل يحل محل الكتابة'); assert.strictEqual(m2.sent, 'audio'); assert.ok(m2.barGone); assert.ok(m2.cancelled, 'الإلغاء لا يرسل');
+  const d = await p.evaluate(async () => {
+    const calls = []; window.__cxCtx = () => Promise.resolve({ base: 'https://x.test', key: 'k', jwt: 'j', cls: 'c', conv: 'dm:s1' });
+    window.fetch = (u, o) => { calls.push({ u: String(u), b: o && o.body }); return Promise.resolve(new Response(JSON.stringify({ removed: 1 }), { status: 200 })); };
+    const path = 'a0a0a0a0-0000-0000-0000-000000000001/d8a7/dm-s1/a0a0a0a0-0000-0000-0000-000000000009.jpg';
+    const body = '\u200bMX:' + JSON.stringify({ k: 'image', p: path });
+    const h = document.createElement('div'); h.innerHTML = __cxBubbles([{ seq: 5, sender: 'student', mine: null, body: 'x', created_at: new Date().toISOString() }, { seq: 6, sender: 'teacher', mine: 'me', body, created_at: new Date().toISOString() }], 0, false);
+    const out = { trash: h.querySelectorAll('.cx-del').length, mic: getComputedStyle(document.documentElement).length >= 0 };
+    out.rm = await cxMedia.rm([body, 'نص']); out.rmCall = calls.length === 1 && /a=rm/.test(calls[0].u) && JSON.parse(calls[0].b).paths[0] === path;
+    out.noPaths = await cxMedia.rm(['نص']); out.mark = /تجريبي/.test(document.querySelector('style[data-cxm],style') ? Array.from(document.querySelectorAll('style')).map(x => x.textContent).join('') : '');
+    return out;
+  });
+  assert.strictEqual(d.trash, 2, 'زر الحذف لكل رسالة للمعلم'); assert.strictEqual(d.rm, 1); assert.ok(d.rmCall, 'طلب حذف الملف'); assert.strictEqual(d.noPaths, 0); assert.ok(d.mark, 'وسم تجريبي');
   assert.deepStrictEqual(errs, [], errs.join('\n'));
   await b.close(); console.log('chat-media: ok');
 })().catch(e => { console.error(e); process.exit(1); });
