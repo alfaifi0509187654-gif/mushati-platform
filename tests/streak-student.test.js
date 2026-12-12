@@ -28,8 +28,14 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html') + '?chat=1#' + 
   await p.locator('input[type=password]:visible').first().fill('1234');
   await p.locator('button:visible', { hasText: /^\s*دخول\s*$/ }).first().click(); await p.waitForTimeout(3000);
   const sh = () => p.evaluate(() => { const h = document.getElementById('ndHost'); return h && h.shadowRoot ? h.shadowRoot.querySelector('.nd').innerText : null; });
-  let t = await p.evaluate(() => (document.getElementById('cxStreakStrip') || {}).innerText || '');
-  assert(t.includes('استمراريتك: 3 أيام') && t.includes('1600 XP'), 'الشريط على اللوحة: ' + t);
+  let t = await p.evaluate(() => { const b = document.getElementById('ndHost').shadowRoot.querySelector('.ic.fire'); return b ? b.innerText.replace(/\s+/g, ' ') : ''; });
+  assert(t.includes('🔥') && t.includes('3'), 'شعلة الاستمرارية بجانب الرسائل والتنبيهات: ' + t);
+  assert.strictEqual(await p.evaluate(() => document.getElementById('cxStreakStrip')), null, 'لا شريط أعلى الصفحة');
+  assert.strictEqual(await p.evaluate(() => document.getElementById('ndHost').shadowRoot.querySelectorAll('.ics .ic').length), 3, 'ثلاث أيقونات');
+  await p.evaluate(() => document.getElementById('ndHost').shadowRoot.querySelector('.ic.fire').click()); await p.waitForTimeout(400);
+  assert(await p.evaluate(() => document.querySelector('.cxs-body').innerText.includes('آخر 7 أيام')), 'الضغط على الشعلة يفتح الصفحة');
+  assert(await p.evaluate(() => !!document.getElementById('cxsFire')), 'الشعلة في الشريط العلوي للصفحات الداخلية');
+  await p.evaluate(() => cxsTab('home')); await p.waitForTimeout(600);
   assert.strictEqual(await p.evaluate(() => window.__calls.filter(c => c === 'mx_s_streak_enter').length), 1, 'تسجيل الدخول مرة واحدة');
   await p.evaluate(() => cxsTab('streak')); await p.waitForTimeout(400);
   t = await p.evaluate(() => document.querySelector('.cxs-body').innerText);
