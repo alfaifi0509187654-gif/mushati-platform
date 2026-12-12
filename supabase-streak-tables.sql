@@ -38,3 +38,10 @@ alter table public.mx_streak_items enable row level security;
 alter table public.mx_streak enable row level security;
 alter table public.mx_streak_log enable row level security;
 alter table public.mx_streak_orders enable row level security;
+
+-- ===== الدوال (طُبّقت 2026-12-12؛ النص الكامل في قاعدة البيانات عبر pg_get_functiondef) =====
+-- داخلية: mx_day() · mx_streak_seed(owner) · mx_streak_state_json(owner,class,sid,extra)
+-- للطالب (token): mx_s_streak_enter · mx_s_streak_state · mx_s_streak_box · mx_s_streak_buy(item)
+-- للمعلم: mx_t_streak_overview(class) · mx_t_streak_decide(id,approve,note) · mx_t_streak_applied(id)
+--         mx_t_streak_adjust(class,student,xp,note) · mx_t_streak_cfg_set(daily,hide) · mx_t_streak_items_set(items)
+-- اختُبرت داخل معاملة تراجعت: دخول مرة واحدة/يوم، تتابع، انقطاع، درع، شراء، رصيد غير كافٍ، صندوق مرة واحدة.
