@@ -1,4 +1,4 @@
--- نظام الاستمرارية (الستريك) — مسودة للمراجعة، لم تُطبَّق بعد
+-- نظام الاستمرارية (الستريك) — طُبّق في Supabase 2026-12-12
 -- كل الجداول RLS مفعّل بلا سياسات: الوصول عبر دوال security definer فقط. لا يمس أي جدول موجود.
 -- اليوم = (now() at time zone 'Asia/Riyadh')::date من الخادم، لا من جهاز الطالب.
 
@@ -9,7 +9,7 @@ create table public.mx_streak_cfg(
 create table public.mx_streak_items(
   owner uuid not null, id text not null, icon text not null default '🛍️', name text not null,
   price int not null check (price>=0), kind text not null default 'custom' check (kind in ('shield','waiver','grade','custom')),
-  needs_approval boolean not null default true, active boolean not null default true, sort int not null default 0,
+  needs_approval boolean not null default false, active boolean not null default true, sort int not null default 0,
   primary key(owner,id));
 
 create table public.mx_streak(
@@ -31,7 +31,7 @@ create table public.mx_streak_orders(
   id uuid primary key default gen_random_uuid(), owner uuid not null, class_key text not null, student_id text not null,
   item_id text not null, item_name text not null, price int not null,
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
-  created_at timestamptz not null default now(), decided_at timestamptz, note text);
+  created_at timestamptz not null default now(), decided_at timestamptz, applied_at timestamptz, note text);
 
 alter table public.mx_streak_cfg enable row level security;
 alter table public.mx_streak_items enable row level security;
