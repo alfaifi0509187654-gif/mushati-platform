@@ -13,4 +13,5 @@ node year-work-accuracy.test.js
 node batt-lesson.test.js
 node classes-page.test.js
 node chat-media.test.js
+node streak.test.js
 echo "كل الاختبارات نجحت"
