@@ -31,6 +31,12 @@
     if (!items.length) {
       return { value: null, max: null, count: list.length, entered: 0, percent: null, dropped: 0, pending: pending, score: null };
     }
+    /* إعفاءات متجر الاستمرارية: تُستثنى أضعف واجبات الطالب قبل قاعدة إسقاط الأدنى (تبقى واجب واحد على الأقل) */
+    var waive = Math.min(Math.max(0, Number(opts.waive) || 0), items.length - 1);
+    if (waive > 0) {
+      var ws = items.slice().sort(function (x, y) { return (x.val / x.max) - (y.val / y.max); }).slice(0, waive);
+      items = items.filter(function (it) { return ws.indexOf(it) < 0; });
+    }
     var dropped = 0;
     if (dropN > 0 && items.length >= minForDrop) {
       var n = Math.min(dropN, items.length - 2);
@@ -154,13 +160,15 @@
   function weight() { return (root.state && root.state.yearWorkWeights && root.state.yearWorkWeights.homework) || 10; }
 
   root.calcHomeworkScore = function (stid) {
-    return calc(root.getHomeworkAssignments(root.stuOpenClass), stid, rulesOpts());
+    var o = rulesOpts(); o.waive = Number((((root.state || {}).streakWaivers || {})[root.stuOpenClass] || {})[stid]) || 0;
+    return calc(root.getHomeworkAssignments(root.stuOpenClass), stid, o);
   };
   root.cdCalcHomeworkScore = function (stid) {
     var cg = root.CD && root.CD.state && root.CD.state.studentGrades && root.CD.state.studentGrades[root.CD.classKey];
     var arr = (cg && cg.homework && cg.homework.assignments) || [];
     if (!arr.length) return { percent: null };
-    var r = calc(arr, stid, rulesOpts());
+    var o = rulesOpts(); o.waive = Number((((root.CD.state || {}).streakWaivers || {})[root.CD.classKey] || {})[stid]) || 0;
+    var r = calc(arr, stid, o);
     return { percent: r.percent, ratio: r.ratio == null ? null : r.ratio };
   };
 
