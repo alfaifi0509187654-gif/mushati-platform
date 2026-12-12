@@ -14,4 +14,5 @@ node batt-lesson.test.js
 node classes-page.test.js
 node chat-media.test.js
 node streak.test.js
+node streak-student.test.js
 echo "كل الاختبارات نجحت"
