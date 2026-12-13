@@ -15,4 +15,5 @@ node classes-page.test.js
 node chat-media.test.js
 node streak.test.js
 node streak-student.test.js
+node question-bank-audit.test.js
 echo "كل الاختبارات نجحت"
