@@ -11,5 +11,7 @@ const { chromium } = require('playwright'); const path = require('path'), assert
   });
   assert.strictEqual(r.n, 3); assert.strictEqual(r.n2, 0);
   assert.deepStrictEqual(r.k1, ['x1', 'x2']); assert.deepStrictEqual(r.k2, ['y1']);
+  const r2 = await p.evaluate(() => { state.classes = { k3: [{ id: 'mv6ioq3tfxj0' }, { id: 'mv6ioq2q177h' }, { id: 'mv6ioq2xe8si' }, { id: 'mv6ioq32luft' }, { id: 'mv6ioq34onaj' }, { id: 'mxodjfukdjh1' }, { id: 'mvqastl74vss' }] }; const n = mxPurgeRoster(); return { n, k3: state.classes.k3.map(s => s.id) }; });
+  assert.strictEqual(r2.n, 5); assert.deepStrictEqual(r2.k3, ['mxodjfukdjh1', 'mvqastl74vss']);
   assert.deepStrictEqual(errs, []); await b.close(); console.log('✅ purge-roster');
 })().catch(e => { console.error(e); process.exit(1); });
