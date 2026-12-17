@@ -17,4 +17,5 @@ node streak.test.js
 node streak-student.test.js
 node question-bank-audit.test.js
 node purge-roster.test.js
+node storage-quota.test.js
 echo "كل الاختبارات نجحت"
