@@ -3721,7 +3721,7 @@ function snap(){var out={};for(var ck in state.classes){var cg=(state.studentGra
   (ex.quizzes||[]).forEach(function(q){var g=q.grades&&q.grades[id];if(g)put('quiz:'+q.id,'quiz',q.title||'اختبار قصير',g.value,q.maxGrade,g.ts);});
   (ex.chapters||[]).forEach(function(c){var g=c.grades&&c.grades[id];if(g)put('ch:'+c.id,'chapter','اختبار '+(c.chapterName||'الباب'),g.value,c.maxGrade||5,g.ts);});
   if(fe[id])put('final','final','الاختبار النهائي',fe[id].value,fe[id].max||100,fe[id].ts);
-  var raw=null,bts=0;Object.keys(beh).forEach(function(sid){(beh[sid]&&beh[sid][id]||[]).forEach(function(x){raw=(raw||0)+(Number(x.delta)||0);if(x.ts>bts)bts=x.ts;});});if(raw!==null)put('act','activity','نقاط النشاط والسلوك',raw,null,bts);});}
+  var raw=null,bts=0;Object.keys(beh).forEach(function(sid){(beh[sid]&&beh[sid][id]||[]).forEach(function(x){raw=(raw||0)+(Number(x.delta)||0);if(x.ts>bts)bts=x.ts;});});if(raw!==null)put('act','activity','نقاط النشاط والسلوك',Math.max(0,Math.min(5,raw)),5,bts);});}
  return out;}
 function fmt(v,m){return m?v+' من '+m:String(v);}
 function events(prev,cur,ts){var ev=[];var keys={};Object.keys(prev).concat(Object.keys(cur)).forEach(function(k){keys[k]=1;});Object.keys(keys).forEach(function(k){var a=prev[k],b=cur[k];if(a&&b&&a.v===b.v&&a.m===b.m&&a.t===b.t)return;var p=k.split('|'),stid=p[0],item=p.slice(1).join('|'),o=b||a;var e={student_id:stid,item:b?{item_key:item,class_key:b.ck,category:b.cat,title:b.t,value:b.v,max:b.m}:{item_key:item,deleted:true}};
@@ -3733,7 +3733,7 @@ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}c
 var dT=null,flushing=false;
 function scan(){var cur=snap(),prev=load(SNK,null),me=(X.sess()||{}).uid;if(!X.isOn()||!me){store(SNK,{owner:null,items:cur});return;}
  if(!prev||prev.owner!==me){/* أول مزامنة لهذا الحساب: رفع الدرجات الحالية بدون إشعارات */var ob=load(OBK,[]);Object.keys(cur).forEach(function(k){var p=k.split('|'),b=cur[k];ob.push({student_id:p[0],item:{item_key:p.slice(1).join('|'),class_key:b.ck,category:b.cat,title:b.t,value:b.v,max:b.m}});});store(OBK,ob);store(SNK,{owner:me,items:cur});flush();return;}
- var ev=events(prev.items||{},cur,Date.now());if(!ev.length)return;var ob2=load(OBK,[]).concat(ev);if(!store(OBK,ob2))return;store(SNK,{owner:me,items:cur});flush();}
+ var ev=events(prev.items||{},cur,Date.now());/* رفع كامل لمرة واحدة للنشاط (max=5) لكل طالب لديه سجلات */try{if(!localStorage.getItem('mx_act_full_v1')){Object.keys(cur).forEach(function(k){var c=cur[k];if(c.cat!=='activity')return;var p=k.split('|');if(!ev.some(function(e){return e.student_id===p[0]&&e.item&&e.item.item_key==='act';}))ev.push({student_id:p[0],item:{item_key:'act',class_key:c.ck,category:'activity',title:c.t,value:c.v,max:c.m}});});localStorage.setItem('mx_act_full_v1','1');}}catch(e){}if(!ev.length)return;var ob2=load(OBK,[]).concat(ev);if(!store(OBK,ob2))return;store(SNK,{owner:me,items:cur});flush();}
 /* رموز يونيكود ناقصة (نصف رمز تعبيري بعد القص) ترفضها قاعدة البيانات فتتعطل دفعة الدرجات كلها */
 function mxCleanStr(s){var o='',i,c,d;for(i=0;i<s.length;i++){c=s.charCodeAt(i);if(c===0)continue;if(c>=0xD800&&c<=0xDBFF){d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF){o+=s.charAt(i)+s.charAt(i+1);i++;}continue;}if(c>=0xDC00&&c<=0xDFFF)continue;o+=s.charAt(i);}return o;}
 function mxCleanSurrogates(o){if(typeof o==='string')return mxCleanStr(o);if(Array.isArray(o))return o.map(mxCleanSurrogates);if(o&&typeof o==='object'){var r={};Object.keys(o).forEach(function(k){r[mxCleanStr(k)]=mxCleanSurrogates(o[k]);});return r;}return o;}
