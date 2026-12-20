@@ -21,4 +21,5 @@ node storage-quota.test.js
 node report-exam-server.test.js
 node student-certificate.test.js
 node activity-sync.test.js
+node score-parity.test.js
 echo "كل الاختبارات نجحت"
