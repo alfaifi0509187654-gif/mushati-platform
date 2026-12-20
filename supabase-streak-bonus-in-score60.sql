@@ -43,3 +43,6 @@ create or replace function public.mx_scores60(p_owner uuid)
   where s.owner=p_owner and s.active and coalesce(s.archive_status,'active')='active';
 $function$;
 -- للتراجع: نفّذ def المحفوظ في backup_20261220_fn_defs where fn='mx_scores60'
+
+-- 3) (طُبّق 2026-12-20) قراءة المعلم لدرجات الخادم لقائمة المستحقين للشهادة
+-- create or replace function public.mx_t_scores60() returns jsonb ... (يعتمد auth.uid ويرجع student_id,class_key,name,score60,bonus من mx_scores60)
