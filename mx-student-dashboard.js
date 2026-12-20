@@ -103,16 +103,16 @@ var CERTS=[{id:'classic',label:'الكلاسيكية',src:'assets/certificates/c
   var th=CERTS.map(function(c){return '<button class="tgl" style="padding:6px;border:3px solid '+(c.id===cur?'var(--ok-fill)':'var(--line)')+';border-radius:12px;background:#fff" onclick="mxSD.certChoose(\''+c.id+'\')"><img src="'+c.src+'" alt="شهادة '+c.label+'" style="width:150px;display:block;border-radius:8px"><div style="font-size:13px;margin-top:4px">'+c.label+'</div></button>'}).join('');
   return head('الشهادة')+'<div class="panel"><h2>🏅 شهادة شكر وتقدير</h2><div style="color:var(--muted);font-size:14px">اخترت التفوق بدرجة 60 من 60. اختر التصميم المناسب ثم حمّل شهادتك.</div><div class="row" style="gap:10px;flex-wrap:wrap">'+th+'</div><canvas id="certCv" style="width:100%;max-width:760px;border-radius:12px;border:1px solid var(--line);background:#fff"></canvas><div class="row" style="gap:8px"><button class="tgl" onclick="mxSD.certDownload()">⬇️ تحميل الشهادة (صورة)</button><button class="tgl" onclick="mxSD.certPrint()">🖨️ طباعة</button></div></div>'}
  function certImg(src,opt){return new Promise(function(res){var i=new Image();i.onload=function(){res(i)};i.onerror=function(){res(null)};i.src=src})}
- var CERT_PRINCIPAL='محمد عيسى رديف شماخي',CERT_TEACHER='أ. عبدالله الفيفي';
+ var CERT_PRINCIPAL='محمد شماخي',CERT_TEACHER='أ. عبدالله أحمد الفيفي';
  function certText(g,t,x,y,size,weight,color,max){if(!t)return;var z=size,fam=' Tajawal,Arial,sans-serif';g.font=weight+' '+z+'px'+fam;while(max&&g.measureText(t).width>max&&z>14){z-=2;g.font=weight+' '+z+'px'+fam}g.fillStyle=color;g.fillText(t,x,y)}
  function certClassic(g,name,logos){function px(x,y){var d=g.getImageData(x,y,1,1).data;return [d[0],d[1],d[2]]}function patch(x,y,w,h){var pts=[px(x-4,y-4),px(x+w+4,y-4),px(x-4,y+h+4),px(x+w+4,y+h+4)],c=[0,1,2].map(function(i){return Math.round((pts[0][i]+pts[1][i]+pts[2][i]+pts[3][i])/4)});g.fillStyle='rgb('+c.join(',')+')';g.fillRect(x,y,w,h)}
-  patch(280,272,720,52);patch(470,392,340,120);patch(436,524,410,96);patch(1076,78,100,86);
+  patch(280,272,720,52);patch(470,392,340,130);patch(436,524,410,96);patch(1076,78,100,86);
   var mi=logos[0],rz=logos[1];if(mi){var mw=190,mh=Math.round(mw*mi.height/mi.width);g.drawImage(mi,1010,66,mw,mh)}
   if(rz){var rh=100,rw=Math.round(rh*rz.width/rz.height);g.drawImage(rz,120+(130-Math.min(rw,150))/2,62,Math.min(rw,150),Math.round(Math.min(rw,150)*rz.height/rz.width))}else if(window.__certPlaceholder){g.save();g.setLineDash([6,5]);g.strokeStyle='#8a8f98';g.strokeRect(118,62,150,100);g.restore();certText(g,'شعار ثانوية الرازي',193,118,15,'500','#6b7280',140)}
   g.textAlign='center';g.textBaseline='alphabetic';g.direction='rtl';
   certText(g,'تُمنح هذه الشهادة تقديرًا للتفوق والتميّز في مادة الكيمياء في منصة المشاطي',640,308,27,'500','#3a4650',900);
-  certText(g,name,640,512,62,'800','#14264a',640);
-  var gl=g.createLinearGradient(470,0,810,0);gl.addColorStop(0,'rgba(184,137,58,0)');gl.addColorStop(.5,'#b8893a');gl.addColorStop(1,'rgba(184,137,58,0)');g.fillStyle=gl;g.fillRect(470,532,340,3);
+  var ng=g.createLinearGradient(330,0,950,0);ng.addColorStop(0,'#6e470c');ng.addColorStop(.5,'#c08a2c');ng.addColorStop(1,'#6e470c');g.save();g.shadowColor='rgba(20,38,74,.35)';g.shadowBlur=6;g.shadowOffsetY=2;certText(g,name,640,486,66,'900',ng,640);g.restore();
+  var gl=g.createLinearGradient(470,0,810,0);gl.addColorStop(0,'rgba(184,137,58,0)');gl.addColorStop(.5,'#b8893a');gl.addColorStop(1,'rgba(184,137,58,0)');g.fillStyle=gl;g.fillRect(450,508,380,3);
   certText(g,hijri(),640,666,21,'700','#14264a',150);
   certText(g,'معلم المادة',1000,722,21,'600','#5a4a2a',230);certText(g,CERT_TEACHER,1000,762,29,'800','#14264a',250);
   certText(g,'مدير المدرسة',280,722,21,'600','#5a4a2a',230);certText(g,CERT_PRINCIPAL,280,762,29,'800','#14264a',320)}
