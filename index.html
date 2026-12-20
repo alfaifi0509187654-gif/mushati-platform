@@ -3666,7 +3666,7 @@ function hwSeed(str){var h=2166136261;str=String(str);for(var i=0;i<str.length;i
     return Promise.all([safe('mx_s_dashboard',{p_token:S.token}),safe('mx_s_grades',{p_token:S.token}),safe('mx_s_hw_list',{p_token:S.token})]).then(function(z){
      if(S.tab!=='home')return;
      var dash=z[0]||{},gr=z[1]||{},hwl=z[2]||{};
-     var ctx={streak:(S.streak&&!S.streak.error)?S.streak.streak:null,name:name,code:(h.code||h.student_code||''),sub:'الصف '+grade+' · الشعبة '+cls+' · '+dateText,unreadMsgs:msgUnread(),unreadNotifs:unreadCount,
+     var ctx={streak:(S.streak&&!S.streak.error)?S.streak.streak:null,name:name,code:(h.code||h.student_code||''),bonus:Number((h.summary&&h.summary.bonus)||0)||0,sub:'الصف '+grade+' · الشعبة '+cls+' · '+dateText,unreadMsgs:msgUnread(),unreadNotifs:unreadCount,
       data:{att:dash.attendance||[],items:Array.isArray(gr.items)?gr.items:[],exams:dash.exams||[],hw:Array.isArray(hwl.items)?hwl.items:[],ranking:ranking,openExams:openExams},
       actions:{msgs:function(){cxsTab('msgs');},bell:function(){cxsBell();},logout:function(){cxsLogout();},exams:function(){cxsTab('exams');},assignments:function(){cxsTab('assignments');},streak:function(){cxsTab('streak');}}};
      var body=document.querySelector('.cxs-body');if(!body)return;
@@ -6109,7 +6109,7 @@ window.cdInit=cdInit;
 <script src="mx-sync-health.js?v=20261208-1"></script>
 <script src="mx-chat-media.js?v=20261210-1"></script>
 <script src="mx-lesson-homework.js?v=20261212-1"></script>
-<script src="mx-student-dashboard.js?v=20261212-1"></script>
+<script src="mx-student-dashboard.js?v=20261220-1"></script>
 <script src="mx-madrasati-sync.js?v=20261110-1"></script>
 <script src="mx-madrasati-review.js?v=20261110-1"></script>
 <!-- حقيبة الفصل 3D معطّلة مؤقتًا لإبقاء بطاقتي «أدوات الحصة» و«السبورة» المستقلتين. لإعادة تفعيلها أعد هذا السطر: <script type="module" src="class-bag/app.mjs?v=20261109-1"></script> -->
