@@ -111,10 +111,49 @@
       var inMain=host.querySelectorAll('button.pf-card').length>0,inStds=!!host.querySelector('.pf-list');if(!inMain&&!inStds)return;
       var b=document.createElement('button');b.className='btn btn-primary btn-sm';b.setAttribute('data-v2fillbtn','1');b.textContent='✨ جهّز الشواهد من سجلاتي';b.onclick=function(){try{openFill();}catch(e){}};head.appendChild(b);
     }
+
+    /* ===== القالب المتجدد كل سنة: بيانات المعلم/المدرسة/المادة/العام + أرشفة العام الحالي وبدء عام جديد (لا حذف: الأرشيف قابل للاسترجاع) ===== */
+    function prof(){var p=PP();if(!p)return {};p.profile=p.profile||{};return p.profile;}
+    function openYear(){
+      var p=PP();if(!p)return;var pr=prof(),cv=p.cv||{};
+      var arch=p.archive||[];
+      var ov=document.createElement('div');ov.setAttribute('data-v2year','1');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+      function fld(k,l,v,ph){return '<label style="display:block;margin:8px 0;font-size:12.5px;color:#94a3b8">'+l+'<input data-v2f="'+k+'" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'" style="display:block;width:100%;box-sizing:border-box;margin-top:3px;background:#1f2937;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px 10px;font:inherit"></label>';}
+      var h='<div style="background:#111827;color:#e5e7eb;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;font-family:inherit"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📅 القالب والعام الدراسي</b><button data-v2x class="btn btn-ghost btn-sm">إغلاق</button></div>'+
+       '<p style="font-size:12.5px;color:#94a3b8;margin:6px 0">هذه البيانات تُستخدم في غلاف التقرير وملف كل عام. غيّرها كل سنة بدل إعادة الإعداد.</p>'+
+       fld('teacher','اسم المعلم',pr.teacher||cv.name,'أ. ...')+fld('school','المدرسة',pr.school,'')+fld('subject','المادة',pr.subject,'الكيمياء')+fld('year','العام الدراسي',pr.year,'مثال: 1448هـ / 2026-2027')+
+       '<button class="btn btn-primary" data-v2save style="margin-top:6px">💾 حفظ البيانات</button>'+
+       '<hr style="border:0;border-top:1px solid #374151;margin:16px 0"><b>🆕 بدء عام جديد</b><p style="font-size:12.5px;color:#94a3b8;margin:6px 0">يُحفظ ملف العام الحالي كاملًا في الأرشيف (يمكن استرجاعه)، ثم يبدأ ملف نظيف بالمعايير والقوالب نفسها. السيرة الذاتية تبقى كما هي.</p>'+
+       fld('newyear','اسم العام الجديد','','مثال: 1449هـ / 2027-2028')+
+       '<button class="btn btn-ghost" data-v2new>أرشفة العام الحالي وبدء عام جديد</button>';
+      if(arch.length){h+='<hr style="border:0;border-top:1px solid #374151;margin:16px 0"><b>🗂️ الأرشيف</b>'+arch.map(function(a,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1f2937;border-radius:12px;padding:8px 10px;margin-top:6px"><span style="font-size:13px">'+esc(a.label||'عام سابق')+' <small style="color:#94a3b8">· '+((a.evidence||[]).length)+' شاهد</small></span><button class="btn btn-ghost btn-sm" data-v2res="'+i+'">استرجاع</button></div>';}).join('');}
+      h+='</div>';ov.innerHTML=h;document.body.appendChild(ov);
+      function val(k){var e=ov.querySelector('[data-v2f="'+k+'"]');return e?e.value.trim():'';}
+      function persist(){try{if(typeof save==='function')save();}catch(e){}}
+      ov.addEventListener('click',function(e){if(e.target===ov||(e.target.hasAttribute&&e.target.hasAttribute('data-v2x')))ov.remove();});
+      ov.querySelector('[data-v2save]').onclick=function(){pr.teacher=val('teacher');pr.school=val('school');pr.subject=val('subject');pr.year=val('year');persist();try{toast('✅ حُفظت البيانات');}catch(e){}ov.remove();};
+      ov.querySelector('[data-v2new]').onclick=function(){
+        var ny=val('newyear');if(!ny){alert('اكتب اسم العام الجديد أولًا');return;}
+        if(!confirm('سيُؤرشف ملف «'+(pr.year||'العام الحالي')+'» بكل شواهده ثم يبدأ ملف عام «'+ny+'». يمكنك استرجاعه لاحقًا. متابعة؟'))return;
+        p.archive=p.archive||[];p.archive.unshift({label:pr.year||'عام سابق',savedAt:Date.now(),evidence:p.evidence||[],log:p.log||[],targets:p.targets||{}});
+        p.evidence=[];p.log=[];p.targets={};pr.teacher=val('teacher')||pr.teacher;pr.school=val('school')||pr.school;pr.subject=val('subject')||pr.subject;pr.year=ny;persist();
+        try{toast('✅ بدأ ملف عام '+ny);}catch(e){}ov.remove();rerender();};
+      [].slice.call(ov.querySelectorAll('[data-v2res]')).forEach(function(b){b.onclick=function(){
+        var i=+b.getAttribute('data-v2res'),a=p.archive[i];if(!a)return;
+        if(!confirm('سيُؤرشف الملف الحالي ويُسترجع «'+(a.label||'عام سابق')+'». متابعة؟'))return;
+        var cur={label:pr.year||'عام سابق',savedAt:Date.now(),evidence:p.evidence||[],log:p.log||[],targets:p.targets||{}};
+        p.archive.splice(i,1);p.archive.unshift(cur);p.evidence=a.evidence||[];p.log=a.log||[];p.targets=a.targets||{};pr.year=a.label;persist();
+        try{toast('✅ استُرجع ملف '+(a.label||''));}catch(e){}ov.remove();rerender();};});
+    }
+    function addYearButton(host){
+      var head=host.querySelector('.pf-head');if(!head||head.querySelector('[data-v2yearbtn]'))return;
+      if(!host.querySelectorAll('button.pf-card').length)return;
+      var b=document.createElement('button');b.className='btn btn-ghost btn-sm';b.setAttribute('data-v2yearbtn','1');b.textContent='📅 العام الدراسي';b.onclick=function(){try{openYear();}catch(e){}};head.appendChild(b);
+    }
     var busy=false,obs=null;
     function enhance(){
       if(busy)return;var host=document.getElementById('pfProHost');if(!host)return;busy=true;
-      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);addFillButton(host);}catch(e){}
+      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);addFillButton(host);addYearButton(host);}catch(e){}
       finally{busy=false;try{if(obs&&host)obs.observe(host,{childList:true});}catch(e){}}
     }
     function attach(){
