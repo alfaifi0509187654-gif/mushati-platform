@@ -150,10 +150,52 @@
       if(!host.querySelectorAll('button.pf-card').length)return;
       var b=document.createElement('button');b.className='btn btn-ghost btn-sm';b.setAttribute('data-v2yearbtn','1');b.textContent='📅 العام الدراسي';b.onclick=function(){try{openYear();}catch(e){}};head.appendChild(b);
     }
+
+    /* ===== تقرير السنة: غلاف + فهرس + صفحة لكل معيار بشواهده وصوره، بهوية موحدة (طباعة / حفظ PDF) ===== */
+    function blobData(b){return new Promise(function(res){try{var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){res(null);};r.readAsDataURL(b);}catch(e){res(null);}});}
+    function getMedia(id){try{var f=window.mediaGet||(typeof mediaGet==='function'?mediaGet:null);return f?f(id):Promise.resolve(null);}catch(e){return Promise.resolve(null);}}
+    function absUrl(p){try{return new URL(p,location.href).href;}catch(e){return p;}}
+    function buildReport(){
+      var p=PP();if(!p)return;var pr=p.profile||{},cv=p.cv||{};
+      var w=window.open('','_blank');if(!w){try{toast('⚠️ اسمح بالنوافذ المنبثقة لعرض التقرير');}catch(e){}return;}
+      w.document.write('<html dir="rtl"><body style="font-family:Tahoma,Arial;padding:40px;text-align:center;color:#0f766e">⏳ جارٍ تجهيز تقرير الإنجاز…</body></html>');
+      var ev=(p.evidence||[]).slice().sort(function(a,b){return String(a.date||'')<String(b.date||'')?-1:1;});
+      var jobs=[];var imgs={};
+      ev.forEach(function(e){if(e.fileId&&/\.(png|jpe?g|webp|gif)$/i.test(e.fileName||'')||(e.fileId&&/image/.test(e.fileType||''))){jobs.push(getMedia(e.fileId).then(function(r){if(r&&r.blob&&/^image\//.test(r.blob.type||'image/'))return blobData(r.blob).then(function(d){if(d)imgs[e.id]=d;});}));}});
+      var labImgs=[];
+      try{var LP=(window.state&&state.labPlans)||{};Object.keys(LP).forEach(function(c){(LP[c]||[]).forEach(function(x){(x.images||[]).slice(0,2).forEach(function(im){if(labImgs.length<8)labImgs.push({t:x.title||'تجربة',mid:im.mediaId});});});});}catch(e){}
+      var labData=[];labImgs.forEach(function(L){jobs.push(getMedia(L.mid).then(function(r){if(r&&r.blob)return blobData(r.blob).then(function(d){if(d)labData.push({t:L.t,d:d});});}));});
+      Promise.all(jobs).then(function(){
+        var c='#0d9488';var logoR=absUrl('assets/certificates/razi-logo.png'),logoM=absUrl('assets/certificates/ministry-logo.png');
+        var teacher=pr.teacher||cv.name||'',school=pr.school||'ثانوية الرازي',subj=pr.subject||'الكيمياء',year=pr.year||'';
+        var css='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#0f172a;background:#fff}.pg{width:210mm;min-height:297mm;padding:16mm 16mm 14mm;page-break-after:always;position:relative}.pg:last-child{page-break-after:auto}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid '+c+';padding-bottom:8px;margin-bottom:14px}.hd img{height:46px}.hd b{color:'+c+';font-size:14px}.cover{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:265mm;border:6px double '+c+';border-radius:14px}.cover img{height:90px;margin:6px 14px}.cover h1{font-size:40px;color:'+c+';margin:26px 0 8px}.cover h2{font-size:20px;margin:6px 0;color:#334155}.cover .m{margin-top:26px;font-size:16px;line-height:2}.std h2{font-size:20px;margin:0 0 4px;border-right:8px solid var(--c);padding-right:10px}.std .sub{color:#64748b;font-size:12.5px;margin:0 0 12px}.ev{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;page-break-inside:avoid}.ev h4{margin:0 0 3px;font-size:14px}.ev small{color:#64748b}.ev p{margin:6px 0 0;font-size:13px;line-height:1.7}.ev img{max-width:100%;max-height:70mm;border-radius:8px;margin-top:8px;display:block}table{width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:7px 9px;text-align:right;font-size:13.5px}th{background:#f0fdfa}.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gal figure{margin:0}.gal img{width:100%;height:55mm;object-fit:cover;border-radius:8px}.gal figcaption{font-size:11.5px;color:#64748b;margin-top:2px}.ft{position:absolute;bottom:8mm;left:16mm;right:16mm;text-align:center;font-size:10.5px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:4px}';
+        function head(){return '<div class="hd"><img src="'+logoM+'" alt=""><b>ملف الإنجاز المهني'+(year?' — '+esc(year):'')+'</b><img src="'+logoR+'" alt=""></div>';}
+        function foot(){return '<div class="ft">'+esc(teacher)+' · '+esc(school)+' · '+esc(subj)+'</div>';}
+        var html='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير ملف الإنجاز</title><style>'+css+'</style></head><body>';
+        html+='<div class="pg"><div class="cover"><div><img src="'+logoM+'" alt=""><img src="'+logoR+'" alt=""></div><h1>ملف الإنجاز المهني</h1><h2>شواهد الأداء الوظيفي</h2>'+(year?'<h2>العام الدراسي '+esc(year)+'</h2>':'')+'<div class="m">'+(teacher?'<div><b>المعلم:</b> '+esc(teacher)+'</div>':'')+'<div><b>المدرسة:</b> '+esc(school)+'</div><div><b>المادة:</b> '+esc(subj)+'</div><div><b>تاريخ الإصدار:</b> '+new Date().toLocaleDateString('ar-SA')+'</div></div></div></div>';
+        html+='<div class="pg">'+head()+'<h2 style="color:'+c+'">الفهرس</h2><table><tr><th>#</th><th>المعيار</th><th>الشواهد</th><th>الإنجاز</th></tr>'+Object.keys(STDN).map(function(k){return '<tr><td>'+k+'</td><td>'+esc(STDN[k])+'</td><td>'+evCount(k)+'</td><td>'+pct(k)+'%</td></tr>';}).join('')+'<tr><th colspan="3">المتوسط العام</th><th>'+avg()+'%</th></tr></table>'+foot()+'</div>';
+        var COL={1:'#3b82f6',2:'#22c55e',3:'#f43f5e',4:'#c084fc',5:'#f59e0b',6:'#2563eb',7:'#22d3ee',8:'#6366f1',9:'#ef4444',10:'#b08968',11:'#2dd4bf'};
+        Object.keys(STDN).forEach(function(k){
+          var list=ev.filter(function(e){return +e.std===+k;});
+          html+='<div class="pg std" style="--c:'+COL[k]+'">'+head()+'<h2>'+k+'. '+esc(STDN[k])+'</h2><p class="sub">'+list.length+' شاهد · الإنجاز '+pct(k)+'% من الهدف ('+target(k)+')</p>';
+          if(!list.length)html+='<p style="color:#94a3b8">لا توجد شواهد مسجّلة لهذا المعيار بعد.</p>';
+          list.forEach(function(e){html+='<div class="ev"><h4>'+esc(e.title)+'</h4><small>'+(e.date?'📅 '+esc(e.date):'')+(e.kind==='auto'?' · من سجلات المنصة':'')+'</small>'+(e.desc?'<p>'+esc(e.desc)+'</p>':'')+(e.link?'<p dir="ltr" style="text-align:right">'+esc(e.link)+'</p>':'')+(imgs[e.id]?'<img src="'+imgs[e.id]+'" alt="">':(e.fileName?'<p><small>📎 المرفق: '+esc(e.fileName)+'</small></p>':''))+'</div>';});
+          if(+k===7&&labData.length){html+='<h4 style="margin:14px 0 6px">صور من تجارب المختبر الموثّقة</h4><div class="gal">'+labData.map(function(L){return '<figure><img src="'+L.d+'" alt=""><figcaption>'+esc(L.t)+'</figcaption></figure>';}).join('')+'</div>';}
+          html+=foot()+'</div>';
+        });
+        html+='<script>window.onload=function(){setTimeout(function(){window.print();},600);}<\/script></body></html>';
+        w.document.open();w.document.write(html);w.document.close();
+      }).catch(function(){try{w.close();toast('⚠️ تعذّر تجهيز التقرير');}catch(e){}});
+    }
+    function addReportButton(host){
+      var head=host.querySelector('.pf-head');if(!head||head.querySelector('[data-v2repbtn]'))return;
+      if(!host.querySelectorAll('button.pf-card').length)return;
+      var b=document.createElement('button');b.className='btn btn-ghost btn-sm';b.setAttribute('data-v2repbtn','1');b.textContent='📘 تقرير السنة';b.onclick=function(){try{buildReport();}catch(e){}};head.appendChild(b);
+    }
     var busy=false,obs=null;
     function enhance(){
       if(busy)return;var host=document.getElementById('pfProHost');if(!host)return;busy=true;
-      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);addFillButton(host);addYearButton(host);}catch(e){}
+      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);addFillButton(host);addYearButton(host);addReportButton(host);}catch(e){}
       finally{busy=false;try{if(obs&&host)obs.observe(host,{childList:true});}catch(e){}}
     }
     function attach(){
