@@ -69,10 +69,52 @@
     }
     function rerender(){try{if(typeof window.pfGo==='function'){var h=document.getElementById('pfProHost');var inStd=h&&currentStd(h);if(inStd&&typeof window.pfStd==='function')window.pfStd(inStd);else window.pfGo(h&&h.querySelector('.pf-list')?'stds':'main');}}catch(e){}}
 
+
+    /* ===== التعبئة الذكية: مقترحات شواهد من سجلات المنصة الفعلية بتواريخها (لا تُضاف قبل اعتمادك) ===== */
+    var MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    function ym(ts){var d=new Date(ts);if(isNaN(d))return null;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+    function ymLabel(k){var a=k.split('-');return MON[+a[1]-1]+' '+a[0];}
+    function proposals(){
+      var S=window.state||{},out=[],grp={};
+      function add(std,src,ts,label){var k=ym(ts);if(!k)return;var g=(grp[std+'|'+src+'|'+k]=grp[std+'|'+src+'|'+k]||{std:std,src:src,ym:k,label:label,n:0,first:ts});g.n++;if(ts<g.first)g.first=ts;}
+      try{Object.keys(S.lessonApproval||{}).forEach(function(k){var a=S.lessonApproval[k];if(a&&a.approved&&a.approvedAt){add(6,'lessons',a.approvedAt,'دروس معتمدة ومحضّرة');var l=S.lessonContents&&S.lessonContents[k];if(l&&l.slides&&l.slides.length)add(7,'slides',a.approvedAt,'دروس بعروض تفاعلية (شرائح رقمية)');}});}catch(e){}
+      try{Object.keys(S.parentReportLog||{}).forEach(function(k){(S.parentReportLog[k]||[]).forEach(function(x){add(3,'parents',x.ts,'تقارير مُرسلة لأولياء الأمور');});});}catch(e){}
+      try{Object.keys(S.behavior||{}).forEach(function(ck){var b=S.behavior[ck]||{};Object.keys(b).forEach(function(sid){Object.keys(b[sid]||{}).forEach(function(st){(b[sid][st]||[]).forEach(function(x){add(9,'behavior',x.ts,'متابعة السلوك والمشاركة في الحصص');});});});});}catch(e){}
+      try{Object.keys(S.attendance||{}).forEach(function(ck){var seen={};Object.keys(S.attendance[ck]||{}).forEach(function(sid){var rs=S.attendance[ck][sid]||{};var f=Object.keys(rs).map(function(i){return rs[i]&&rs[i].ts;}).filter(Boolean).sort()[0];if(f&&!seen[sid]){seen[sid]=1;add(9,'attendance',f,'حصص مسجّل فيها الحضور والغياب');}});});}catch(e){}
+      try{Object.keys(S.exams||{}).forEach(function(ck){var e=S.exams[ck]||{};(e.quizzes||[]).concat(e.chapters||[]).forEach(function(q){var t=q&&q.date?Date.parse(q.date):0;if(t)add(11,'quiz',t,'اختبارات قصيرة وفصلية منفّذة');});});}catch(e){}
+      try{Object.keys(S.studentGrades||{}).forEach(function(ck){var as=(S.studentGrades[ck].homework&&S.studentGrades[ck].homework.assignments)||[];as.forEach(function(a){var t=a&&a.at?Date.parse(a.at):0;if(t)add(11,'homework',t,'واجبات منزلية مُسندة ومصحَّحة');});});}catch(e){}
+      var ev=(PP()&&PP().evidence)||[];
+      Object.keys(grp).forEach(function(key){var g=grp[key];var ak='ai:'+key;var has=ev.some(function(x){return x.autoKey===ak;});out.push({key:ak,std:g.std,title:g.label+' — '+ymLabel(g.ym)+' ('+g.n+')',desc:'شاهد مبني على سجلات منصة المشاطي الفعلية خلال '+ymLabel(g.ym)+'. عدد السجلات: '+g.n+'.',date:new Date(g.first).toISOString().slice(0,10),n:g.n,has:has});});
+      out.sort(function(a,b){return a.std-b.std||(a.date<b.date?-1:1);});return out;
+    }
+    var STDN={1:'أداء الواجبات الوظيفية',2:'التفاعل مع المجتمع المهني',3:'التفاعل مع أولياء الأمور',4:'التنويع في استراتيجيات التدريس',5:'تحسين نتائج المتعلمين',6:'إعداد وتنفيذ خطة التعلم',7:'توظيف تقنيات ووسائل التعلم',8:'تهيئة البيئة التعليمية',9:'الإدارة الصفية',10:'تحليل نتائج المتعلمين',11:'تنويع أساليب التقويم'};
+    function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function openFill(){
+      var P_=proposals(),fresh=P_.filter(function(x){return !x.has;});
+      var ov=document.createElement('div');ov.setAttribute('data-v2fill','1');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+      var h='<div style="background:#111827;color:#e5e7eb;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 20px;font-family:inherit"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">✨ مقترحات شواهد من سجلاتك الفعلية</b><button data-v2x class="btn btn-ghost btn-sm">إغلاق</button></div><p style="font-size:12.5px;color:#94a3b8;margin:6px 0 10px">كل مقترح مبني على سجلات حقيقية بتاريخها. راجعها وعدّل التاريخ، ولا يُضاف شيء إلا بعد ضغط «إضافة المحدد». لا شواهد مخترعة.</p>';
+      if(!fresh.length)h+='<div style="padding:18px;text-align:center;color:#94a3b8">لا توجد مقترحات جديدة (إما أنها أُضيفت كلها، أو لا توجد سجلات مؤرَّخة بعد).</div>';
+      else{var cur=0;fresh.forEach(function(x,i){if(x.std!==cur){cur=x.std;h+='<div style="margin:12px 0 4px;font-weight:800;color:#93c5fd">'+cur+'. '+STDN[cur]+'</div>';}
+        h+='<label style="display:flex;gap:8px;align-items:flex-start;background:#1f2937;border-radius:12px;padding:8px 10px;margin-bottom:6px"><input type="checkbox" data-v2c="'+i+'" checked style="margin-top:4px"><span style="flex:1;font-size:13px">'+esc(x.title)+'<br><small style="color:#94a3b8">التاريخ: </small><input type="date" data-v2d="'+i+'" value="'+x.date+'" style="background:#111827;color:#fff;border:1px solid #374151;border-radius:8px;padding:1px 6px;font-size:12px"></span></label>';});
+        h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-primary" data-v2add>➕ إضافة المحدد ('+fresh.length+')</button></div>';}
+      h+='</div>';ov.innerHTML=h;document.body.appendChild(ov);
+      ov.addEventListener('click',function(e){if(e.target===ov||(e.target.hasAttribute&&e.target.hasAttribute('data-v2x')))ov.remove();});
+      var ab=ov.querySelector('[data-v2add]');if(ab)ab.onclick=function(){
+        var p=PP();if(!p)return;var n=0;p.evidence=p.evidence||[];
+        fresh.forEach(function(x,i){var c=ov.querySelector('[data-v2c="'+i+'"]');if(!c||!c.checked)return;var d=ov.querySelector('[data-v2d="'+i+'"]').value||x.date;
+          p.evidence.push({id:'ev'+Date.now().toString(36)+i,std:x.std,kind:'auto',autoKey:x.key,title:x.title,desc:x.desc,date:d,createdAt:Date.now(),updatedAt:Date.now()});n++;});
+        if(n){try{p.log=p.log||[];p.log.unshift({ts:Date.now(),kind:'auto',std:0,title:'إضافة '+n+' شاهدًا من التعبئة الذكية'});if(typeof save==='function')save();}catch(e){}}
+        ov.remove();try{if(typeof toast==='function')toast('✅ أُضيف '+n+' شاهد');}catch(e){}rerender();};
+    }
+    function addFillButton(host){
+      var head=host.querySelector('.pf-head');if(!head||head.querySelector('[data-v2fillbtn]'))return;
+      var inMain=host.querySelectorAll('button.pf-card').length>0,inStds=!!host.querySelector('.pf-list');if(!inMain&&!inStds)return;
+      var b=document.createElement('button');b.className='btn btn-primary btn-sm';b.setAttribute('data-v2fillbtn','1');b.textContent='✨ جهّز الشواهد من سجلاتي';b.onclick=function(){try{openFill();}catch(e){}};head.appendChild(b);
+    }
     var busy=false,obs=null;
     function enhance(){
       if(busy)return;var host=document.getElementById('pfProHost');if(!host)return;busy=true;
-      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);}catch(e){}
+      try{if(obs)obs.disconnect();enhanceStds(host);enhanceStd(host);enhanceMain(host);addFillButton(host);}catch(e){}
       finally{busy=false;try{if(obs&&host)obs.observe(host,{childList:true});}catch(e){}}
     }
     function attach(){
