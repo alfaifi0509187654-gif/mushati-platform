@@ -114,6 +114,15 @@
 
     /* ===== القالب المتجدد كل سنة: بيانات المعلم/المدرسة/المادة/العام + أرشفة العام الحالي وبدء عام جديد (لا حذف: الأرشيف قابل للاسترجاع) ===== */
     function prof(){var p=PP();if(!p)return {};p.profile=p.profile||{};return p.profile;}
+    var A1446={"1": ["تقارير عامة"], "2": ["اجتماع المختبر", "اجتماع معلمي الكيمياء", "استمارة الزيارة التبادلية", "بيان زيارة معلم", "تأسيس نادي العلوم", "تنفيذ درس مصغر لتحسين التدريس", "درس تطبيقي", "سجل مجتمعات التعلم", "شهادة دورة التدريس القائم على معايير الاختبارات الدولية", "نموذج زيارة معلم"], "3": ["تقرير الاجتماع الأول لأولياء الأمور", "استدعاء ولي أمر", "التواصل مع أولياء الأمور", "نموذج مقابلة ولي الأمر", "تكريم الطلاب المتفوقين", "تكريم طلاب نادي العلوم", "تحويل طالب", "واجب النشاط الشمسي", "تقارير أسابيع"], "4": ["استراتيجية التعلم بالاستقصاء", "العصف الذهني", "التعلم النشط", "تقرير استراتيجيات منوعة", "تنوع الاستراتيجيات", "درس تعاوني", "مناقشة استراتيجية التدريس", "ملف الطالب"], "5": ["خطة علاجية", "خطة إثرائية", "مقارنة الأداء وتحسن", "نماذج من الاختبارات القبلية والبعدية"], "6": ["اختبار الجدول الدوري", "اختبار شهري", "استخدام وسائل تعليمية", "الخطة التعليمية للأسبوع", "تحليل نتائج الفصل", "تقرير الإنجاز اليومي", "نماذج واجب"], "7": ["تقرير برامج"], "8": ["تجربة احتراق اللهب", "تجربة الريحان", "تجربة الكرة والعصا", "تحضير مركب أيوني", "تحليل العلك", "تحنيط الجرادة", "قانون بويل", "تفاعل الكلور مع اليود", "حمض الكبريتيك مع الحديد والنحاس والسكر", "مبادرة المدرسة الخضراء"], "9": ["إشعار مراسلة ولي أمر", "التنظيم الصفي", "تطبيق إدارة الفصل", "كشف متابعة", "متابعة الطلاب يومي"], "10": ["تكريم الطلاب", "تحليل مهارات الطلاب", "تحليل نتائج الشعب", "خطة إثرائية", "خطة علاجية", "مقارنة الأداء وتحسن", "كشف الطلاب الملخص"], "11": ["ملف الطالب"]};
+    function addArchive1446(){
+      var p=PP();if(!p)return;p.archive=p.archive||[];
+      if(p.archive.some(function(a){return a&&a.label==='1446هـ (من ملف العام الماضي)';})){alert('أرشيف 1446 مضاف مسبقًا');return;}
+      var ev=[],n=0,now=Date.now();
+      Object.keys(A1446).forEach(function(k){A1446[k].forEach(function(t){ev.push({id:'ar1446_'+(++n),std:+k,title:t,desc:'',date:'',link:'',kind:'archive',createdAt:now,updatedAt:now});});});
+      p.archive.push({label:'1446هـ (من ملف العام الماضي)',savedAt:now,evidence:ev,log:[],targets:{}});
+      try{if(typeof save==='function')save();}catch(e){}
+    }
     function openYear(){
       var p=PP();if(!p)return;var pr=prof(),cv=p.cv||{};
       var arch=p.archive||[];
@@ -127,10 +136,11 @@
        fld('newyear','اسم العام الجديد','','مثال: 1449هـ / 2027-2028')+
        '<button class="btn btn-ghost" data-v2new>أرشفة العام الحالي وبدء عام جديد</button>';
       if(arch.length){h+='<hr style="border:0;border-top:1px solid #374151;margin:16px 0"><b>🗂️ الأرشيف</b>'+arch.map(function(a,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1f2937;border-radius:12px;padding:8px 10px;margin-top:6px"><span style="font-size:13px">'+esc(a.label||'عام سابق')+' <small style="color:#94a3b8">· '+((a.evidence||[]).length)+' شاهد</small></span><button class="btn btn-ghost btn-sm" data-v2res="'+i+'">استرجاع</button></div>';}).join('');}
-      h+='</div>';ov.innerHTML=h;document.body.appendChild(ov);
+      h+='<hr style="border:0;border-top:1px solid #374151;margin:16px 0"><button class="btn btn-ghost btn-sm" data-v2a1446>📥 إضافة أرشيف 1446 (عناوين شواهد ملفك السابق، بلا تواريخ ولا مرفقات)</button></div>';ov.innerHTML=h;document.body.appendChild(ov);
       function val(k){var e=ov.querySelector('[data-v2f="'+k+'"]');return e?e.value.trim():'';}
       function persist(){try{if(typeof save==='function')save();}catch(e){}}
       ov.addEventListener('click',function(e){if(e.target===ov||(e.target.hasAttribute&&e.target.hasAttribute('data-v2x')))ov.remove();});
+      ov.querySelector('[data-v2a1446]').onclick=function(){addArchive1446();try{toast('✅ أُضيف أرشيف 1446 — استرجعه من قائمة الأرشيف');}catch(e){}ov.remove();};
       ov.querySelector('[data-v2save]').onclick=function(){pr.teacher=val('teacher');pr.school=val('school');pr.subject=val('subject');pr.year=val('year');pr.vision=val('vision');pr.mission=val('mission');pr.values=val('values');pr.goals=val('goals');persist();try{toast('✅ حُفظت البيانات');}catch(e){}ov.remove();};
       ov.querySelector('[data-v2new]').onclick=function(){
         var ny=val('newyear');if(!ny){alert('اكتب اسم العام الجديد أولًا');return;}
