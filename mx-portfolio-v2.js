@@ -7,17 +7,17 @@
     if(OFF||window.__MX_MODE||/[?&](mx|chat)=/.test(location.search))return;
     var DEFAULT_TARGET=3;
     var TPL={
-      1:['تسليم الخطط والتحضير في موعدها','تنفيذ مناوبة / إشراف','حضور اجتماع أو لجنة مدرسية'],
-      2:['حضور ورشة عمل أو لقاء مهني','مشاركة في مجتمع تعلّم مهني','تبادل زيارات صفية'],
-      3:['تقرير أُرسل لولي أمر','اجتماع / تواصل مع أولياء الأمور','متابعة حالة طالب مع ولي أمره'],
-      4:['درس بالتعلّم التعاوني','درس بالاستقصاء / التجربة العملية','استراتيجية تدريس جديدة'],
-      5:['خطة علاجية لطلاب متدنّي المستوى','برنامج إثرائي / تحفيز للمتفوقين','مقارنة نتائج قبل وبعد التدخّل'],
-      6:['خطة توزيع المنهج للفصل','تحضير درس معتمد','خطة تعلّم فردية أو علاجية'],
-      7:['عرض تفاعلي (شرائح رقمية)','توظيف منصة المشاطي في الدرس','فيديو أو محاكاة لتجربة'],
-      8:['تهيئة المختبر / الصف','لوحة أو ركن تعليمي','قواعد الصف وتنظيمه'],
-      9:['خطة إدارة الصف وتعزيز السلوك','سجل متابعة الحضور والسلوك','معالجة موقف صفي'],
-      10:['تحليل نتائج اختبار','تشخيص مستويات الطلاب','تقرير فروق المستويات بين الشعب'],
-      11:['اختبار قصير','ورقة عمل / تقويم أداء','تقويم بديل (مشروع / ملف إنجاز طالب)']
+      1:['تقرير الأداء العام','تقرير الإنجاز اليومي','جرد أدوات المختبر'],
+      2:['اجتماع معلمي المادة','سجل مجتمعات التعلّم المهنية','استمارة الزيارة التبادلية','بيان زيارة معلم','تنفيذ درس مصغّر لتحسين التدريس','درس تطبيقي','تأسيس أو انضمام لنادي العلوم','شهادة دورة تدريبية'],
+      3:['تقرير الاجتماع الأول لأولياء الأمور','استدعاء ولي أمر','التواصل مع أولياء الأمور','نموذج مقابلة ولي الأمر','تكريم الطلاب المتفوقين'],
+      4:['استراتيجية التعلّم بالاستقصاء','استراتيجية العصف الذهني','التعلّم النشط','درس تعاوني','مناقشة استراتيجية التدريس','استمارة تنفيذ استراتيجية التعلّم','تقرير استراتيجيات منوّعة'],
+      5:['خطة علاجية','خطة إثرائية','مقارنة الأداء وتحسّنه','نماذج من الاختبارات القبلية والبعدية','تكريم الطلاب المتفوقين'],
+      6:['توزيع المنهج','الخطة التعليمية للأسبوع','تحضير الدروس','اختبار شهري','نماذج واجبات'],
+      7:['استخدام وسائل تعليمية','توظيف منصة تعليمية رقمية','تجربة مخبرية موثّقة بالصور','تطبيق لإدارة الفصل'],
+      8:['تجربة مخبرية موثّقة (صور وتقرير)','جرد أدوات المختبر','مبادرة المدرسة الخضراء','التنظيم الصفي'],
+      9:['إشعار مراسلة ولي أمر','كشف متابعة الطلاب','متابعة الطلاب اليومية','انضباط الطلاب','التنظيم الصفي'],
+      10:['تحليل نتائج الفصل','تحليل نتائج الشعبة','تحليل مهارات الطلاب','تحديد أنماط التعلّم','مقارنة الأداء بين الشعب'],
+      11:['نماذج أوراق عمل','نماذج اختبارات','اختبار قبلي وبعدي','ملف الطالب','اختبار شهري']
     };
     function PP(){return (window.state&&state.portfolioPro)||null;}
     function evCount(k){var p=PP();return p&&p.evidence?p.evidence.filter(function(e){return e.std===+k;}).length:0;}
@@ -121,7 +121,7 @@
       function fld(k,l,v,ph){return '<label style="display:block;margin:8px 0;font-size:12.5px;color:#94a3b8">'+l+'<input data-v2f="'+k+'" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'" style="display:block;width:100%;box-sizing:border-box;margin-top:3px;background:#1f2937;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px 10px;font:inherit"></label>';}
       var h='<div style="background:#111827;color:#e5e7eb;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;font-family:inherit"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📅 القالب والعام الدراسي</b><button data-v2x class="btn btn-ghost btn-sm">إغلاق</button></div>'+
        '<p style="font-size:12.5px;color:#94a3b8;margin:6px 0">هذه البيانات تُستخدم في غلاف التقرير وملف كل عام. غيّرها كل سنة بدل إعادة الإعداد.</p>'+
-       fld('teacher','اسم المعلم',pr.teacher||cv.name,'أ. ...')+fld('school','المدرسة',pr.school,'')+fld('subject','المادة',pr.subject,'الكيمياء')+fld('year','العام الدراسي',pr.year,'مثال: 1448هـ / 2026-2027')+
+       fld('teacher','اسم المعلم',pr.teacher||cv.name,'أ. ...')+fld('school','المدرسة',pr.school,'')+fld('subject','المادة',pr.subject,'الكيمياء')+fld('year','العام الدراسي',pr.year,'مثال: 1448هـ / 2026-2027')+fld('vision','الرؤية',pr.vision,'اختياري — تظهر في التقرير')+fld('mission','الرسالة',pr.mission,'')+fld('values','القيم',pr.values,'')+fld('goals','أهداف المعلم',pr.goals,'')+
        '<button class="btn btn-primary" data-v2save style="margin-top:6px">💾 حفظ البيانات</button>'+
        '<hr style="border:0;border-top:1px solid #374151;margin:16px 0"><b>🆕 بدء عام جديد</b><p style="font-size:12.5px;color:#94a3b8;margin:6px 0">يُحفظ ملف العام الحالي كاملًا في الأرشيف (يمكن استرجاعه)، ثم يبدأ ملف نظيف بالمعايير والقوالب نفسها. السيرة الذاتية تبقى كما هي.</p>'+
        fld('newyear','اسم العام الجديد','','مثال: 1449هـ / 2027-2028')+
@@ -131,7 +131,7 @@
       function val(k){var e=ov.querySelector('[data-v2f="'+k+'"]');return e?e.value.trim():'';}
       function persist(){try{if(typeof save==='function')save();}catch(e){}}
       ov.addEventListener('click',function(e){if(e.target===ov||(e.target.hasAttribute&&e.target.hasAttribute('data-v2x')))ov.remove();});
-      ov.querySelector('[data-v2save]').onclick=function(){pr.teacher=val('teacher');pr.school=val('school');pr.subject=val('subject');pr.year=val('year');persist();try{toast('✅ حُفظت البيانات');}catch(e){}ov.remove();};
+      ov.querySelector('[data-v2save]').onclick=function(){pr.teacher=val('teacher');pr.school=val('school');pr.subject=val('subject');pr.year=val('year');pr.vision=val('vision');pr.mission=val('mission');pr.values=val('values');pr.goals=val('goals');persist();try{toast('✅ حُفظت البيانات');}catch(e){}ov.remove();};
       ov.querySelector('[data-v2new]').onclick=function(){
         var ny=val('newyear');if(!ny){alert('اكتب اسم العام الجديد أولًا');return;}
         if(!confirm('سيُؤرشف ملف «'+(pr.year||'العام الحالي')+'» بكل شواهده ثم يبدأ ملف عام «'+ny+'». يمكنك استرجاعه لاحقًا. متابعة؟'))return;
@@ -174,6 +174,19 @@
         var html='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير ملف الإنجاز</title><style>'+css+'</style></head><body>';
         html+='<div class="pg"><div class="cover"><div><img src="'+logoM+'" alt=""><img src="'+logoR+'" alt=""></div><h1>ملف الإنجاز المهني</h1><h2>شواهد الأداء الوظيفي</h2>'+(year?'<h2>العام الدراسي '+esc(year)+'</h2>':'')+'<div class="m">'+(teacher?'<div><b>المعلم:</b> '+esc(teacher)+'</div>':'')+'<div><b>المدرسة:</b> '+esc(school)+'</div><div><b>المادة:</b> '+esc(subj)+'</div><div><b>تاريخ الإصدار:</b> '+new Date().toLocaleDateString('ar-SA')+'</div></div></div></div>';
         html+='<div class="pg">'+head()+'<h2 style="color:'+c+'">الفهرس</h2><table><tr><th>#</th><th>المعيار</th><th>الشواهد</th><th>الإنجاز</th></tr>'+Object.keys(STDN).map(function(k){return '<tr><td>'+k+'</td><td>'+esc(STDN[k])+'</td><td>'+evCount(k)+'</td><td>'+pct(k)+'%</td></tr>';}).join('')+'<tr><th colspan="3">المتوسط العام</th><th>'+avg()+'%</th></tr></table>'+foot()+'</div>';
+        (function(){
+          var hasIntro=pr.vision||pr.mission||pr.values||pr.goals;
+          if(hasIntro){html+='<div class="pg">'+head()+'<h2 style="color:'+c+'">الرؤية والرسالة والقيم والأهداف</h2>'+[['الرؤية',pr.vision],['الرسالة',pr.mission],['القيم',pr.values],['أهداف المعلم',pr.goals]].filter(function(x){return x[1];}).map(function(x){return '<div class="ev"><h4>'+x[0]+'</h4><p>'+esc(x[1]).replace(/\n/g,'<br>')+'</p></div>';}).join('')+foot()+'</div>';}
+          var SS=(window.state&&state.schedule)||{},DA=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'],rows='',any=false;
+          for(var pdx=1;pdx<=7;pdx++){var tr='<tr><th>الحصة '+pdx+'</th>';for(var d=0;d<5;d++){var v=SS[d+'-'+pdx];var ck=v&&(typeof v==='string'?v:v.classKey);if(ck){any=true;var pa=String(ck).split('_');tr+='<td>'+esc('ثالث ثانوي — '+pa[pa.length-1])+'</td>';}else tr+='<td></td>';}rows+=tr+'</tr>';}
+          if(any)html+='<div class="pg">'+head()+'<h2 style="color:'+c+'">جدول الحصص</h2><table><tr><th></th>'+DA.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>'+rows+'</table>'+foot()+'</div>';
+          var S2=window.state||{},nStu=0,nL=0,nP=0,nQ=0;
+          try{Object.keys(S2.classes||{}).forEach(function(k){nStu+=(S2.classes[k]||[]).filter(function(x){return (x.status||'active')!=='archived'&&x.status!=='inactive';}).length;});}catch(e){}
+          try{Object.keys(S2.lessonApproval||{}).forEach(function(k){if(S2.lessonApproval[k]&&S2.lessonApproval[k].approved)nL++;});}catch(e){}
+          try{Object.keys(S2.parentReportLog||{}).forEach(function(k){nP+=(S2.parentReportLog[k]||[]).length;});}catch(e){}
+          try{Object.keys(S2.exams||{}).forEach(function(k){nQ+=((S2.exams[k]||{}).quizzes||[]).length;});}catch(e){}
+          html+='<div class="pg">'+head()+'<h2 style="color:'+c+'">الإحصائيات</h2><table><tr><th>عدد الطلاب في الشعب</th><td>'+nStu+'</td></tr><tr><th>الدروس المعتمدة في المنصة</th><td>'+nL+'</td></tr><tr><th>تقارير أولياء الأمور المُرسلة</th><td>'+nP+'</td></tr><tr><th>الاختبارات القصيرة المنفّذة</th><td>'+nQ+'</td></tr><tr><th>إجمالي الشواهد المسجّلة</th><td>'+ev.length+'</td></tr></table><p style="color:#94a3b8;font-size:12px">الأرقام من سجلات منصة المشاطي الفعلية وقت إصدار التقرير.</p>'+foot()+'</div>';
+        })();
         var COL={1:'#3b82f6',2:'#22c55e',3:'#f43f5e',4:'#c084fc',5:'#f59e0b',6:'#2563eb',7:'#22d3ee',8:'#6366f1',9:'#ef4444',10:'#b08968',11:'#2dd4bf'};
         Object.keys(STDN).forEach(function(k){
           var list=ev.filter(function(e){return +e.std===+k;});
