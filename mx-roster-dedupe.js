@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   /* كل عنصر: الطالب يبقى في keep ويُزال من drop */
-  var PAIRS=[{id:'mv6ioq3pwqtk',keep:'g12_s1_د',drop:'g12_s1_ه'},{id:'mv6ioq3n3fad',keep:'g12_s1_د',drop:'g12_s1_ه'},{id:'mv6ioq3i9nbe',keep:'g12_s1_ج',drop:'g12_s1_د',name:'علي محمد أحمد مهنى'}];
+  var PAIRS=[{id:'mv6ioq3pwqtk',keep:'g12_s1_د',drop:'g12_s1_ه'},{id:'mv6ioq3n3fad',keep:'g12_s1_د',drop:'g12_s1_ه'},{id:'mv6ioq3i9nbe',keep:'g12_s1_ج',drop:'g12_s1_د',name:'علي محمد أحمد مهنى'},{id:'mv6ioq2q177h',keep:'g12_s1_ه',drop:'g12_s1_أ',name:'عبدالملك هادي محمد حكمي'}];
   function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
   function run(){
@@ -26,7 +26,7 @@
         if(at){Object.keys(at).forEach(function(sess){var r=at[sess];if(r&&r[id]){S.attendance[D]=S.attendance[D]||{};S.attendance[D][sess]=S.attendance[D][sess]||{};if(!S.attendance[D][sess][id])S.attendance[D][sess][id]=r[id];delete r[id];changed=true;}});}
       });
       if(changed&&typeof window.save==='function')window.save();
-      try{if(changed&&typeof window.toast==='function')window.toast('✅ أُزيلت ازدواجية طلاب بين الشعب (طه، همامي، مهنى)');}catch(e){}
+      try{if(changed&&typeof window.toast==='function')window.toast('✅ أُزيلت ازدواجية طلاب بين الشعب (طه، همامي، مهنى، حكمي)');}catch(e){}
       try{if(changed&&typeof window.render==='function')window.render();}catch(e){}
       return true;
     }catch(e){return true;}
