@@ -8,6 +8,8 @@ assert.strictEqual(a.length, 100); assert.strictEqual(new Set(a.map(q => q.q)).s
 assert.deepStrictEqual(a.map(q => q.id), L.pickReview(pool).map(q => q.id), 'الاختيار غير ثابت');
 a.forEach(q => { assert(q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length); });
 const cnt = {}; a.forEach(q => cnt[q.ch] = (cnt[q.ch] || 0) + 1); assert([1, 2, 3, 4].every(c => cnt[c] > 0), 'باب بلا أسئلة: ' + JSON.stringify(cnt));
+// لا أسئلة مكررة أو متقاربة جداً في المراجعة
+const T = a.map(q => q.q); for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { if (a[i].ch !== a[j].ch) continue; const A = new Set(T[i].split(/\s+/)), B = new Set(T[j].split(/\s+/)); let n = 0; A.forEach(w => B.has(w) && n++); assert(n / (A.size + B.size - n) < 0.92, 'تشابه شديد: ' + T[i] + ' || ' + T[j]); }
 const sh = L.sheets(pool); assert(sh.every(s => s.qs.length <= 20 && s.qs.length > 0));
 const sm = L.summary(pool); assert([1, 2, 3, 4].every(c => sm[c].length > 0));
 console.log('✅ library (pure)', JSON.stringify(cnt));
@@ -28,16 +30,15 @@ const { chromium } = require('playwright');
   await p.check('[data-mxlib] [data-prev]'); await p.click('[data-mxlib] [data-publish]'); await p.waitForTimeout(500);
   let rpc = await p.evaluate(() => window.__rpc); assert.strictEqual(rpc.length, 1); assert.strictEqual(rpc[0].fn, 'mx_t_library_publish');
   assert.strictEqual(rpc[0].body.p_payload.review.items.length, 100); assert.strictEqual(rpc[0].body.p_payload.worksheets.length, 0, 'لا ورقة منشورة بلا اختيار');
-  // استبدال سؤال بعد الاعتماد يعيدها مسودة ويوقف النشر
-  await p.click('[data-mxlib] [data-swap="0"]'); await p.waitForTimeout(300);
-  assert.strictEqual(await p.evaluate(() => state.mxLibrary.review.status), 'draft'); assert.strictEqual(await p.evaluate(() => state.mxLibrary.pub.review), false);
-  const ids2 = await p.evaluate(() => state.mxLibrary.review.items.map(q => q.id)); assert.notStrictEqual(ids[0], ids2[0]); assert.deepStrictEqual(ids.slice(1), ids2.slice(1));
+  // بعد الاعتماد: مقفلة بلا أزرار استبدال، وتبقى ثابتة
+  assert.strictEqual(await p.locator('[data-mxlib] [data-swap]').count(), 0, 'يجب قفل الاستبدال بعد الاعتماد');
+  const ids2 = await p.evaluate(() => state.mxLibrary.review.items.map(q => q.id)); assert.deepStrictEqual(ids, ids2);
   // أوراق العمل: نشر ورقة واحدة فقط
   await p.click('[data-mxlib] [data-tab="ws"]'); await p.waitForTimeout(200);
   await p.locator('[data-mxlib] [data-psheet]').first().check(); await p.click('[data-mxlib] [data-publish]'); await p.waitForTimeout(500);
-  rpc = await p.evaluate(() => window.__rpc); const pl = rpc[1].body.p_payload; assert.strictEqual(pl.worksheets.length, 1); assert(!pl.review, 'المراجعة المسودة يجب ألا تُنشر');
+  rpc = await p.evaluate(() => window.__rpc); const pl = rpc[1].body.p_payload; assert.strictEqual(pl.worksheets.length, 1); assert(pl.review && pl.review.items.length === 100, 'المراجعة المعتمدة والمنشورة تبقى منشورة');
   // الثبات بعد إعادة التحميل
-  await p.reload(); await p.waitForTimeout(2000); await p.evaluate(() => mxLibrary.open('rev')); await p.waitForSelector('[data-mxlib] [data-swap]');
+  await p.reload(); await p.waitForTimeout(2000); await p.evaluate(() => mxLibrary.open('rev')); await p.waitForSelector('[data-mxlib] [data-try]');
   assert.deepStrictEqual(await p.evaluate(() => state.mxLibrary.review.items.map(q => q.id)), ids2, 'المراجعة تغيّرت بعد إعادة التحميل');
   // طباعة بالقالب الموحد
   const pr = await p.evaluate(() => { var w = printWin(); w.document.open(); w.document.write('<html><head><title>x</title></head><body><div class="pg">محتوى</div></body></html>'); w.document.close(); try { w.print(); } catch (e) {} return w.document.querySelectorAll('.mxrt-hd').length; });
