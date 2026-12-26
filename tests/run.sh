@@ -19,6 +19,7 @@ node question-bank-audit.test.js
 node purge-roster.test.js
 node storage-quota.test.js
 node report-library.test.js
+node library.test.js
 node report-exam-server.test.js
 node student-certificate.test.js
 node activity-sync.test.js
