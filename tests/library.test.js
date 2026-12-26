@@ -43,6 +43,13 @@ const { chromium } = require('playwright');
   // طباعة بالقالب الموحد
   const pr = await p.evaluate(() => { var w = printWin(); w.document.open(); w.document.write('<html><head><title>x</title></head><body><div class="pg">محتوى</div></body></html>'); w.document.close(); try { w.print(); } catch (e) {} return w.document.querySelectorAll('.mxrt-hd').length; });
   assert.strictEqual(pr, 1);
+  // صفحة المكتبة المستقلة في القائمة الجانبية + PDF منظّم
+  await p.evaluate(() => { document.querySelectorAll('[data-mxlib]').forEach(x => x.remove()); navigate('library'); });
+  await p.waitForSelector('#mxLibPage [data-pdf]', { timeout: 8000 });
+  assert.ok(await p.evaluate(() => !!document.querySelector('.nav-btn[data-page="library"]')), 'زر المكتبة مفقود من القائمة');
+  assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#mxLibPage [data-lb]').length), 3);
+  const html = await p.evaluate(async () => { await mxLibrary.load(); var cap = ''; var orig = window.printWin; window.printWin = function () { return { document: { open() {}, write(h) { cap += h; }, close() {}, querySelectorAll() { return []; } }, print() {} }; }; mxLibrary.printReviewPdf(); await new Promise(r => setTimeout(r, 600)); window.printWin = orig; return cap; });
+  assert.ok(html.includes('نموذج الإجابة') && html.includes('class="toc"') && (html.match(/class="q"/g) || []).length === 100, 'PDF غير مكتمل');
   assert.deepStrictEqual(errs.filter(e => !/fonts|net::|ERR_/.test(e)), [], errs.join('|'));
   console.log('✅ library (browser)'); await b.close(); srv.close();
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
