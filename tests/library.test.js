@@ -53,7 +53,7 @@ const { chromium } = require('playwright');
   // عرض الطالب: يظهر فقط ما نُشر، وتعمل المراجعة والحل
   const st = await p.evaluate(async () => { await mxLibrary.load(); var qs = state.mxLibrary.review.items.slice(0, 3); var P = { worksheets: [{ id: 'w1', ch: 1, title: 'ورقة عمل — الباب الأول (الجزء 1)', qs: qs }], summary: { 1: [{ l: '1', t: 'نقطة تجريبية' }] }, review: { title: 'مراجعة', items: qs } };
     var d = document.createElement('div'); d.id = 'stuT'; d.innerHTML = mxLibrary.studentHtml(P); document.body.appendChild(d); mxLibrary.studentWire(d, P);
-    var empty = mxLibrary.studentHtml({}); d.querySelector('[data-sl="rv"]').click(); await new Promise(r => setTimeout(r, 300));
+    var empty = mxLibrary.studentHtml({}); var hh=d.innerHTML; d.innerHTML=''; d.innerHTML=hh; d.querySelector('[data-sl="rv"]').click(); await new Promise(r => setTimeout(r, 300));
     return { empty: /لم ينشر/.test(empty), cards: d.querySelectorAll('article').length, quiz: !!document.querySelector('[data-mxlib] [data-m="practice"]') }; });
   assert.deepStrictEqual(st, { empty: true, cards: 3, quiz: true }, JSON.stringify(st));
   assert.deepStrictEqual(errs.filter(e => !/fonts|net::|ERR_/.test(e)), [], errs.join('|'));
