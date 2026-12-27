@@ -140,7 +140,17 @@ function renderPage(){var h=document.getElementById('mxLibPage');if(!h||h.getAtt
  [].slice.call(h.querySelectorAll('[data-lb]')).forEach(function(b){b.onclick=function(){openLib(b.getAttribute('data-lb'));};});
  var p=h.querySelector('[data-pdf]');if(p)p.onclick=function(){load().then(function(){ensureReview();printReviewPdf();});};}
 function addCard(){var pg=document.getElementById('page-library');if(!pg||!pg.classList.contains('active')){var h=document.getElementById('mxLibPage');if(h)h.removeAttribute('data-r');return;}renderPage();}
-var api={printReviewPdf:printReviewPdf,pickReview:pickReview,normalize:normalize,valid:valid,dedupe:dedupe,fact:fact,sheets:sheets,summary:summary,payload:payload,open:openLib,runQuiz:runQuiz,load:load,_D:function(){return D;}};
+/* ---------- عرض الطالب (يقرأ ما نشره المعلم فقط) ---------- */
+function studentHtml(P){P=P||{};var ws=P.worksheets||[],sm=P.summary||{},rv=P.review,h='',has=ws.length||Object.keys(sm).length||rv;
+ if(!has)return '<div class="cx-empty">📚 لم ينشر المعلم محتوى المكتبة بعد.</div>';
+ var btn='style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;font-family:inherit;margin:4px 4px 0 0;';
+ if(rv&&rv.items&&rv.items.length)h+='<article class="cxs-gcat"><b>✅ '+esc(rv.title||'مراجعة الاختبارات')+'</b><small style="display:block;margin:4px 0 8px">'+rv.items.length+' سؤال ثابت · تدريب بتصحيح فوري أو اختبار تجريبي</small><button '+btn+'background:#0f766e;color:#fff" data-sl="rv">▶ ابدأ المراجعة</button><button '+btn+'background:#e2e8f0;color:#0f172a" data-sl="rvp">🖨️ طباعة</button></article>';
+ if(ws.length)h+='<article class="cxs-gcat"><b>📄 أوراق العمل</b>'+ws.map(function(s,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #cbd5e1"><span>'+esc(s.title)+' <small>('+s.qs.length+' سؤال)</small></span><span><button '+btn+'background:#0f766e;color:#fff" data-sl="ws" data-i="'+i+'">حل</button><button '+btn+'background:#e2e8f0;color:#0f172a" data-sl="wsp" data-i="'+i+'">🖨️</button></span></div>';}).join('')+'</article>';
+ var ks=Object.keys(sm);if(ks.length)h+='<article class="cxs-gcat"><b>🧪 ملخص الكيمياء</b>'+ks.map(function(c){var last=null,b='';(sm[c]||[]).forEach(function(x){if(x.l!==last){last=x.l;b+='<div style="font-weight:800;color:#0f766e;margin:10px 0 3px">'+(x.l?'الدرس '+esc(x.l):'عام')+'</div>';}b+='<div style="padding:3px 0;line-height:1.9">• '+esc(x.t)+'</div>';});return '<details style="margin:6px 0"><summary style="cursor:pointer;font-weight:800">'+esc(CH[c]||('الباب '+c))+'</summary>'+b+'</details>';}).join('')+'</article>';
+ return h;}
+function studentWire(host,P){if(!host||!P)return;[].slice.call(host.querySelectorAll('[data-sl]')).forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-sl'),i=+b.getAttribute('data-i'),w=(P.worksheets||[])[i];
+  if(k==='rv')runQuiz(P.review.items);else if(k==='rvp')printReview(P.review.items,false);else if(k==='ws'&&w)runQuiz(w.qs);else if(k==='wsp'&&w)printSheet({ch:w.ch,n:(w.title.match(/الجزء (\d+)/)||[0,1])[1],qs:w.qs},false);};});}
+var api={studentHtml:studentHtml,studentWire:studentWire,printReviewPdf:printReviewPdf,pickReview:pickReview,normalize:normalize,valid:valid,dedupe:dedupe,fact:fact,sheets:sheets,summary:summary,payload:payload,open:openLib,runQuiz:runQuiz,load:load,_D:function(){return D;}};
 root.mxLibrary=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document==='undefined')return;
 try{if(localStorage.getItem('mx_library')==='off')return;}catch(e){}
