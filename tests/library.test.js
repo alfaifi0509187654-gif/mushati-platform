@@ -56,6 +56,10 @@ const { chromium } = require('playwright');
     var empty = mxLibrary.studentHtml({}); var hh=d.innerHTML; d.innerHTML=''; d.innerHTML=hh; d.querySelector('[data-sl="rv"]').click(); await new Promise(r => setTimeout(r, 300));
     return { empty: /لم ينشر/.test(empty), cards: d.querySelectorAll('article').length, quiz: !!document.querySelector('[data-mxlib] [data-m="practice"]') }; });
   assert.deepStrictEqual(st, { empty: true, cards: 3, quiz: true }, JSON.stringify(st));
+  // وضع الطالب الحقيقي: html.mx-mode يخفي كل عناصر body عدا #mxRoot — يجب أن تبقى نافذة المراجعة ظاهرة
+  await p.evaluate(() => { document.querySelectorAll('[data-mxlib]').forEach(x => x.remove()); document.documentElement.classList.add('mx-mode'); });
+  const vis = await p.evaluate(async () => { mxLibrary.studentWire(document, { review: { title: 'م', items: state.mxLibrary.review.items.slice(0, 3) } }); mxLibrary.studentAct('rv'); await new Promise(r => setTimeout(r, 300)); var o = document.querySelector('[data-mxlib]'); return o && getComputedStyle(o).display; });
+  assert.strictEqual(vis, 'flex', 'نافذة المراجعة مخفية في وضع الطالب');
   assert.deepStrictEqual(errs.filter(e => !/fonts|net::|ERR_/.test(e)), [], errs.join('|'));
   console.log('✅ library (browser)'); await b.close(); srv.close();
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
