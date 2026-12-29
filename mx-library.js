@@ -44,7 +44,12 @@ function load(){if(D)return Promise.resolve(D);if(loading)return loading;
 function S(){var st=root.state;if(!st)return null;if(!st.mxLibrary)st.mxLibrary={pub:{sheets:{},summary:{},review:false},review:null,ver:1};var L=st.mxLibrary;if(!L.pub)L.pub={sheets:{},summary:{},review:false};if(!L.pub.sheets)L.pub.sheets={};if(!L.pub.summary)L.pub.summary={};return L;}
 function persist(){try{if(typeof root.save==='function')root.save();}catch(e){}}
 function say(m){try{root.toast(m);}catch(e){}}
-function ensureReview(){var L=S();if(!L||!D)return null;if(!L.review||!Array.isArray(L.review.items)||!L.review.items.length){L.review={items:pickReview(D.pool),status:'draft',createdAt:Date.now(),approvedAt:null};persist();}return L.review;}
+/* تحديث نصوص المراجعة المعتمدة من البنوك المصحّحة (الإجابة والترتيب وعدد الخيارات ثابتة) */
+function refreshText(L){if(!L||!L.review||!Array.isArray(L.review.items)||!D)return 0;var by={},n=0;D.pool.forEach(function(q){by[q.id]=q;});
+ L.review.items.forEach(function(it){var q=by[it.id];if(!q||q.answer!==it.answer||q.options.length!==it.options.length)return;if(jac(toks(q.q),toks(it.q))<0.5)return;
+  if(q.q!==it.q||q.options.join('|')!==it.options.join('|')){it.q=q.q;it.options=q.options.slice();it.exp=q.exp||it.exp||'';n++;}});
+ if(n){L.review.textRefreshed=Date.now();persist();}return n;}
+function ensureReview(){var L=S();if(!L||!D)return null;refreshText(L);if(!L.review||!Array.isArray(L.review.items)||!L.review.items.length){L.review={items:pickReview(D.pool),status:'draft',createdAt:Date.now(),approvedAt:null};persist();}return L.review;}
 /* ---------- حمولة النشر ---------- */
 function payload(){var L=S(),P={v:1,worksheets:[],summary:{},review:null},pub=L.pub;
  D.sheets.forEach(function(s){if(pub.sheets[s.id])P.worksheets.push({id:s.id,ch:s.ch,title:'ورقة عمل — '+CH[s.ch]+' (الجزء '+s.n+')',qs:s.qs});});
@@ -153,7 +158,7 @@ var __sp=null;
 function studentAct(k,i){var P=__sp;if(!P)return;var w=(P.worksheets||[])[+i];
  try{if(k==='rv'&&P.review)runQuiz(P.review.items);else if(k==='rvp'&&P.review)printReview(P.review.items,false);else if(k==='ws'&&w)runQuiz(w.qs);else if(k==='wsp'&&w)printSheet({ch:w.ch,n:(w.title.match(/الجزء (\d+)/)||[0,1])[1],qs:w.qs},false);}catch(e){say('⚠️ تعذّر فتح المراجعة، حدّث الصفحة وحاول مجدداً');}}
 function studentWire(host,P){if(P)__sp=P;}
-var api={studentAct:studentAct,studentHtml:studentHtml,studentWire:studentWire,printReviewPdf:printReviewPdf,pickReview:pickReview,normalize:normalize,valid:valid,dedupe:dedupe,fact:fact,sheets:sheets,summary:summary,payload:payload,open:openLib,runQuiz:runQuiz,load:load,_D:function(){return D;}};
+var api={refreshText:function(){return refreshText(S());},studentAct:studentAct,studentHtml:studentHtml,studentWire:studentWire,printReviewPdf:printReviewPdf,pickReview:pickReview,normalize:normalize,valid:valid,dedupe:dedupe,fact:fact,sheets:sheets,summary:summary,payload:payload,open:openLib,runQuiz:runQuiz,load:load,_D:function(){return D;}};
 root.mxLibrary=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document==='undefined')return;
 try{if(localStorage.getItem('mx_library')==='off')return;}catch(e){}
